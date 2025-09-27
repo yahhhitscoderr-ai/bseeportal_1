@@ -107,7 +107,7 @@ export default function LoginPage() {
               {loading ? "Signing In..." : "Sign In"}
             </Button>
              <Button className="w-full" variant="outline" asChild>
-                <Link href="/admin">Admin</Link>
+                <Link href="/admin/login">Admin</Link>
             </Button>
             <p className="text-sm text-center text-muted-foreground">
               Don&apos;t have an account?{" "}
