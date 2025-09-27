@@ -1,0 +1,41 @@
+"use client"
+
+import React, { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/lib/auth-context'
+import { MainSidebar } from './main-sidebar'
+import { Header } from './header'
+import { SidebarProvider } from '../ui/sidebar'
+
+const FullScreenLoader = () => (
+  <div className="flex h-screen w-screen items-center justify-center bg-background">
+    <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
+  </div>
+)
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/')
+    }
+  }, [user, loading, router])
+
+  if (loading || !user) {
+    return <FullScreenLoader />
+  }
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen">
+        <MainSidebar />
+        <main className="transition-all duration-300 ease-in-out md:pl-64">
+          <Header />
+          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        </main>
+      </div>
+    </SidebarProvider>
+  )
+}

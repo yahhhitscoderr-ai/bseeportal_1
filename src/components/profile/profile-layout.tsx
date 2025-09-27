@@ -1,0 +1,149 @@
+'use client';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { attendanceRecords, fundRecords, activityRecords } from "@/lib/data"
+import { User, Attendance, Fund, Activity } from "@/lib/types"
+import { RoleBadge } from "../shared/role-badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Badge } from "../ui/badge";
+import { cn } from "@/lib/utils";
+
+function AboutTab({ user }: { user: User }) {
+    return (
+        <Card>
+            <CardHeader><CardTitle>About</CardTitle></CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">{user.bio}</p>
+            </CardContent>
+        </Card>
+    );
+}
+
+function AttendanceTab({ records }: { records: Attendance[] }) {
+    return (
+        <Card>
+            <CardHeader><CardTitle>Attendance</CardTitle></CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="text-right">Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {records.map((record) => (
+                            <TableRow key={record.date}>
+                                <TableCell>{new Date(record.date).toLocaleDateString()}</TableCell>
+                                <TableCell className="text-right">
+                                    <Badge variant={record.status === 'present' ? 'default' : record.status === 'absent' ? 'destructive' : 'secondary'} className={cn(record.status === 'present' && 'bg-green-500')}>
+                                        {record.status}
+                                    </Badge>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+}
+
+function FundsTab({ records }: { records: Fund[] }) {
+    const total = records.reduce((acc, fund) => acc + fund.amount, 0);
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex justify-between items-center">
+                    <CardTitle>Funds</CardTitle>
+                    <div className="text-lg font-bold">Total: {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(total)}</div>
+                </div>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Description</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {records.map((fund) => (
+                            <TableRow key={fund.id}>
+                                <TableCell>{new Date(fund.date).toLocaleDateString()}</TableCell>
+                                <TableCell>{fund.description}</TableCell>
+                                <TableCell className={cn("text-right font-mono", fund.type === 'income' ? 'text-green-600' : 'text-red-600')}>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(fund.amount)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+}
+
+function ActivitiesTab({ records }: { records: Activity[] }) {
+    return (
+        <Card>
+            <CardHeader><CardTitle>Activities</CardTitle></CardHeader>
+            <CardContent>
+                <div className="space-y-4">
+                {records.map(activity => (
+                    <div key={activity.id} className="p-4 border rounded-lg">
+                        <p className="font-semibold">{activity.name}</p>
+                        <p className="text-sm text-muted-foreground">{new Date(activity.date).toLocaleDateString()}</p>
+                        <p className="text-sm mt-2">{activity.description}</p>
+                    </div>
+                ))}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+
+export function ProfileLayout({ user }: { user: User }) {
+    const getInitials = (name: string) => {
+        const names = name.split(' ');
+        return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
+    };
+
+    const userAttendance = attendanceRecords[user.id] || [];
+    const userFunds = fundRecords[user.id] || [];
+    const userActivities = activityRecords[user.id] || [];
+
+    return (
+        <div className="space-y-6">
+            <Card className="overflow-hidden">
+                <div className="h-32 bg-gradient-to-r from-primary to-accent" />
+                <CardContent className="relative p-6">
+                    <Avatar className="h-24 w-24 absolute -top-12 left-6 border-4 border-card">
+                        <AvatarImage src={user.avatarUrl} alt={user.name} />
+                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="pt-14">
+                        <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
+                        <div className="flex items-center gap-2 mt-1">
+                            <RoleBadge role={user.role} />
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Tabs defaultValue="about" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="about">About</TabsTrigger>
+                    <TabsTrigger value="attendance">Attendance</TabsTrigger>
+                    <TabsTrigger value="funds">Funds</TabsTrigger>
+                    <TabsTrigger value="activities">Activities</TabsTrigger>
+                </TabsList>
+                <TabsContent value="about" className="mt-6"><AboutTab user={user} /></TabsContent>
+                <TabsContent value="attendance" className="mt-6"><AttendanceTab records={userAttendance} /></TabsContent>
+                <TabsContent value="funds" className="mt-6"><FundsTab records={userFunds} /></TabsContent>
+                <TabsContent value="activities" className="mt-6"><ActivitiesTab records={userActivities} /></TabsContent>
+            </Tabs>
+        </div>
+    );
+}

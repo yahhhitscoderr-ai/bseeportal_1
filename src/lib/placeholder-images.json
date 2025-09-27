@@ -1,3 +1,76 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "avatar-mayor",
+      "description": "Avatar for the Mayor",
+      "imageUrl": "https://images.unsplash.com/photo-1544168190-79c17527004f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cHJvZmVzc2lvbmFsJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzU4OTI2NzI0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "professional portrait"
+    },
+    {
+      "id": "avatar-vice-mayor",
+      "description": "Avatar for the Vice Mayor",
+      "imageUrl": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwcm9mZXNzaW9uYWwlMjB3b21hbnxlbnwwfHx8fDE3NTg5MTQ4Nzd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "professional woman"
+    },
+    {
+      "id": "avatar-secretary",
+      "description": "Avatar for the Secretary",
+      "imageUrl": "https://images.unsplash.com/photo-1634376740156-eb1ebaf79d58?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxvcmdhbml6ZWQlMjBwZXJzb258ZW58MHx8fHwxNzU4OTg5NDcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "organized person"
+    },
+    {
+      "id": "avatar-auditor",
+      "description": "Avatar for the Auditor",
+      "imageUrl": "https://images.unsplash.com/photo-1544243747-b8ca15da2450?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxwZXJzb24lMjB0aGlua2luZ3xlbnwwfHx8fDE3NTg5NjgyMDh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person thinking"
+    },
+    {
+      "id": "avatar-pio",
+      "description": "Avatar for the PIO",
+      "imageUrl": "https://images.unsplash.com/photo-1641926487462-2caa9b4bb671?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwZXJzb24lMjBzcGVha2luZ3xlbnwwfHx8fDE3NTg5NTAyOTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person speaking"
+    },
+    {
+      "id": "avatar-sergeant",
+      "description": "Avatar for the Sergeant-at-Arms",
+      "imageUrl": "https://images.unsplash.com/photo-1632497818619-01f88efd6c42?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjb25maWRlbnQlMjBwZXJzb258ZW58MHx8fHwxNzU4OTE5NDY2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "confident person"
+    },
+    {
+      "id": "avatar-manager",
+      "description": "Avatar for the Business Manager",
+      "imageUrl": "https://images.unsplash.com/photo-1444718070663-99afd7176287?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxidXNpbmVzcyUyMHBlcnNvbnxlbnwwfHx8fDE3NTg5MjY3MjR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "business person"
+    },
+    {
+      "id": "avatar-escort",
+      "description": "Avatar for the Escort",
+      "imageUrl": "https://images.unsplash.com/photo-1618953989832-f5323bc3c93a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmb3JtYWwlMjBwb3J0cmFpdHxlbnwwfHx8fDE3NTg5ODk0NzF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "formal portrait"
+    },
+    {
+      "id": "avatar-muse",
+      "description": "Avatar for the Muse",
+      "imageUrl": "https://images.unsplash.com/photo-1740989483613-93fb2b49924b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhcnRpc3RpYyUyMHBlcnNvbnxlbnwwfHx8fDE3NTg5ODk0NzF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "artistic person"
+    },
+    {
+      "id": "avatar-rep",
+      "description": "Avatar for the Representative",
+      "imageUrl": "https://images.unsplash.com/photo-1660795863766-cc0ee743185b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzdHVkZW50JTIwbGVhZGVyfGVufDB8fHx8MTc1ODk4OTQ3MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "student leader"
+    },
+    {
+      "id": "avatar-admin",
+      "description": "Avatar for the Admin",
+      "imageUrl": "https://images.unsplash.com/photo-1604230006726-d288206e60ab?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxmcmllbmRseSUyMHBlcnNvbnxlbnwwfHx8fDE3NTg5NzMxNzV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "friendly person"
+    },
+    {
+      "id": "avatar-generic",
+      "description": "A generic user avatar",
+      "imageUrl": "https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc1ODkwMDczMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person smiling"
+    }
+  ]
 }
