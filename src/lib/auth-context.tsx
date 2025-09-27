@@ -4,6 +4,8 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { User, StudentId } from './types';
 import { users as mockUsers, studentIds as mockStudentIds } from './data';
 import { useRouter } from 'next/navigation';
+import { createBrowserClient } from '@supabase/ssr';
+import { SupabaseClient } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
@@ -13,6 +15,7 @@ interface AuthContextType {
   validateStudentId: (studentId: string, pin: string) => Promise<boolean>;
   register: (studentId: string, email: string, name: string) => Promise<boolean>;
   updateUser: (updatedUser: User) => void;
+  supabase: SupabaseClient | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -21,8 +24,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [supabase] = useState(() =>
+    createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+  );
 
   useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+        if (session) {
+            const foundUser = mockUsers.find(u => u.email.toLowerCase() === session.user.email?.toLowerCase());
+            if (foundUser) {
+                setUser(foundUser);
+                localStorage.setItem('campus-connect-user', JSON.stringify(foundUser));
+            }
+        } else {
+            setUser(null);
+            localStorage.removeItem('campus-connect-user');
+        }
+        setLoading(false);
+    });
+
+    // Also check for stored user for initial load to avoid flicker
     try {
       const storedUser = localStorage.getItem('campus-connect-user');
       if (storedUser) {
@@ -34,11 +58,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+    
+    return () => {
+        subscription.unsubscribe();
+    };
+  }, [supabase, router]);
 
   const login = async (email: string, password?: string): Promise<boolean> => {
     setLoading(true);
-    // In a real app, you'd verify the password. Here we just find the user.
+    if (!password) {
+        setLoading(false);
+        return false;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+        console.error("Supabase login error:", error.message);
+        setLoading(false);
+        return false;
+    }
+    
     const foundUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (foundUser) {
       setUser(foundUser);
@@ -46,11 +84,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return true;
     }
+
     setLoading(false);
     return false;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await supabase.auth.signOut();
     setUser(null);
     localStorage.removeItem('campus-connect-user');
     router.push('/');
@@ -64,15 +104,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (studentId: string, email: string, name: string): Promise<boolean> => {
-    // This is a simulation of Supabase registration and email confirmation.
-    // In a real app, this would create a user in Supabase and send a confirmation email.
-    // Here, we just mark the student ID as registered.
-    const studentRecord = mockStudentIds.find(id => id.studentId === studentId);
-    if (studentRecord) {
-      studentRecord.isRegistered = true;
+    const { data, error } = await supabase
+      .from('registration_requests')
+      .insert([
+        { student_id: studentId, email, name, status: 'pending' },
+      ])
+
+    if(error){
+        console.error("Error creating registration request", error);
+        return false;
     }
-    console.log(`Simulating registration for ${name} (${email}) with Student ID ${studentId}.`);
-    console.log("In a real app, an email confirmation would be sent.");
     return true;
   };
   
@@ -82,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, validateStudentId, register, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, validateStudentId, register, updateUser, supabase }}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,6 +7,7 @@ const imageMap = PlaceHolderImages.reduce((acc, img) => {
 }, {} as Record<string, string>);
 
 export const studentIds: StudentId[] = [
+    { studentId: 'ADMIN-001', pin: '1234', isRegistered: true },
     { studentId: '2024-0001', pin: '1234', isRegistered: true },
     { studentId: '2024-0002', pin: '1234', isRegistered: true },
     { studentId: '2024-0003', pin: '1234', isRegistered: true },

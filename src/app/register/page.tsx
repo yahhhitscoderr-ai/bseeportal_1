@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
   const [step, setStep] = useState(1);
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { validateStudentId, register } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleIdValidation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +51,11 @@ export default function RegisterPage() {
     setError("");
     const success = await register(studentId, email, name);
     if (success) {
-      router.push("/confirm-email");
+      toast({
+        title: "Request Submitted",
+        description: "Your account registration request has been submitted for admin approval.",
+      });
+      router.push("/");
     } else {
       setError("Registration failed. Please try again.");
     }
@@ -125,7 +131,7 @@ export default function RegisterPage() {
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
                <Button className="w-full" type="submit" disabled={loading}>
-                {loading ? "Registering..." : "Create Account"}
+                {loading ? "Registering..." : "Submit for Approval"}
               </Button>
             </CardFooter>
           </form>
