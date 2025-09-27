@@ -21,8 +21,8 @@ import { useToast } from "@/hooks/use-toast";
 import { studentIds, users } from "@/lib/data";
 
 export default function AdminLoginPage() {
-  const [studentId, setStudentId] = useState("ADMIN-001");
-  const [pin, setPin] = useState("1234");
+  const [studentId, setStudentId] = useState("");
+  const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
