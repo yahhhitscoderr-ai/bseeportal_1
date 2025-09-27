@@ -6,7 +6,7 @@ export function Logo({ className }: { className?: string }) {
         <div className="bg-primary p-2 rounded-lg">
              <MessageSquareShare className="text-primary-foreground h-6 w-6"/>
         </div>
-      <h1 className="text-xl font-bold font-headline text-primary">CampusConnect</h1>
+      <h1 className="text-xl font-bold font-headline text-primary">BseePortal</h1>
     </div>
   );
 }

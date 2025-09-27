@@ -6,8 +6,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'CampusConnect',
-  description: 'Your campus, connected.',
+  title: 'BseePortal',
+  description: 'Your BSEE portal.',
 };
 
 export default function RootLayout({
