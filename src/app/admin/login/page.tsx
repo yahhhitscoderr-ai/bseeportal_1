@@ -53,12 +53,6 @@ export default function AdminLoginPage() {
         return;
     }
 
-    // In a real app, you would have a more secure way to handle admin login.
-    // For this demo, we assume the admin user has a known password set in Supabase.
-    // We are logging the user in with their email and a password they would have set.
-    // The previous implementation had 'password123' hardcoded, which was likely the issue.
-    // We will use the same hardcoded password for now as we don't have a password field here.
-    // Ensure the admin user in your Supabase Auth has this password.
     const success = await login(adminUser.email, 'password123');
 
     if (success) {
