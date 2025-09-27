@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { allRoles, studentIds as initialStudentIds } from "@/lib/data";
+import { allRoles } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,10 +25,11 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
   const [studentId, setStudentId] = useState('');
   const [pin, setPin] = useState('');
   const { toast } = useToast();
+  const { supabase } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentId || !pin) {
+    if (!supabase || !studentId || !pin) {
       toast({
         title: "Error",
         description: "Student ID and PIN cannot be empty.",
@@ -36,14 +37,29 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
       });
       return;
     }
-    const newId: StudentId = { studentId, pin, isRegistered: false };
-    onStudentIdCreated(newId);
-    toast({
-      title: "Success",
-      description: "New Student ID and PIN created."
-    });
-    setStudentId('');
-    setPin('');
+
+    const { data, error } = await supabase.from('student_ids').insert({
+      student_id: studentId,
+      pin: pin,
+      is_registered: false
+    }).select().single();
+    
+    if (error) {
+       toast({
+        title: "Error creating Student ID",
+        description: error.message,
+        variant: "destructive"
+      });
+    } else {
+      const newId: StudentId = { studentId: data.student_id, pin: data.pin, isRegistered: data.is_registered };
+      onStudentIdCreated(newId);
+      toast({
+        title: "Success",
+        description: "New Student ID and PIN created."
+      });
+      setStudentId('');
+      setPin('');
+    }
   }
 
   return (
@@ -82,7 +98,7 @@ interface RegistrationRequest {
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [studentIds, setStudentIds] = useState(initialStudentIds);
+  const [studentIds, setStudentIds] = useState<StudentId[]>([]);
   const [registrationRequests, setRegistrationRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -94,7 +110,16 @@ export default function UserManagementPage() {
         if (!supabase) return;
         setLoading(true);
 
-        const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
+        const usersPromise = supabase.from('profiles').select('*');
+        const requestsPromise = supabase.from('registration_requests').select('*').eq('status', 'pending');
+        const studentIdsPromise = supabase.from('student_ids').select('*').order('student_id');
+
+        const [
+            { data: usersData, error: usersError }, 
+            { data: requestsData, error: requestsError },
+            { data: studentIdsData, error: studentIdsError }
+        ] = await Promise.all([usersPromise, requestsPromise, studentIdsPromise]);
+        
         if (usersError) {
             console.error('Error fetching users:', usersError);
             toast({ title: "Error", description: "Could not fetch users.", variant: "destructive" });
@@ -111,13 +136,23 @@ export default function UserManagementPage() {
             setUsers(mappedUsers);
         }
 
-
-        const { data: requestsData, error: requestsError } = await supabase.from('registration_requests').select('*').eq('status', 'pending');
         if (requestsError) {
             console.error('Error fetching registration requests:', requestsError);
             toast({ title: "Error", description: "Could not fetch registration requests.", variant: "destructive" });
         } else {
             setRegistrationRequests(requestsData || []);
+        }
+
+        if(studentIdsError) {
+            console.error('Error fetching student IDs:', studentIdsError);
+            toast({ title: "Error", description: "Could not fetch student IDs.", variant: "destructive" });
+        } else {
+            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
+                studentId: id.student_id,
+                pin: id.pin,
+                isRegistered: id.is_registered
+            }));
+            setStudentIds(mappedStudentIds);
         }
 
         setLoading(false);
@@ -150,15 +185,11 @@ export default function UserManagementPage() {
   };
 
   const handleStudentIdCreated = (newId: StudentId) => {
-    // In a real app, this would be an API call
-    setStudentIds(currentIds => [newId, ...currentIds]);
+    setStudentIds(currentIds => [newId, ...currentIds].sort((a, b) => a.studentId.localeCompare(b.studentId)));
   }
 
   const handleRequest = async (request: RegistrationRequest, newStatus: 'approved' | 'rejected') => {
     if (!supabase) return;
-
-    // This function will now only update the status, user creation happens on registration
-    // and confirmation. We can simplify this. If an admin approves, a user might get roles.
 
     const { error } = await supabase
         .from('registration_requests')
@@ -171,7 +202,19 @@ export default function UserManagementPage() {
         toast({ title: "Success", description: `Request has been ${newStatus}.` });
         setRegistrationRequests(prev => prev.filter(r => r.id !== request.id));
         if (newStatus === 'approved') {
-            // Optional: refetch users to include the newly visible user
+            const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
+             if (!usersError && usersData) {
+                const mappedUsers: User[] = usersData.map(u => ({
+                    id: u.id,
+                    name: u.full_name,
+                    email: u.email,
+                    avatarUrl: u.avatar_url,
+                    role: u.role || 'representative',
+                    bio: u.bio || '',
+                    settings: { enableAiFilter: u.enable_ai_filter || false }
+                }));
+                setUsers(mappedUsers);
+            }
         }
     }
   }

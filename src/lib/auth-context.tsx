@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, StudentId } from './types';
-import { users as mockUsers, studentIds as mockStudentIds } from './data';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -52,23 +51,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               .single();
 
             if (profile) {
+              const userEmail = session.user.email ?? profile.email;
               setUser({
                 id: profile.id,
                 name: profile.full_name,
-                email: session.user.email!,
+                email: userEmail,
                 avatarUrl: profile.avatar_url,
                 role: profile.role || 'representative',
                 bio: profile.bio || '',
                 settings: { enableAiFilter: profile.enable_ai_filter || false },
               });
             } else {
-               // Fallback to mock user if profile not found, for admin case
-               const foundUser = mockUsers.find(u => u.email.toLowerCase() === session.user.email?.toLowerCase());
-               if (foundUser) {
-                   setUser(foundUser);
-               } else {
-                  setUser(null);
-               }
+                const { data: adminProfile } = await supabase.from('profiles').eq('role', 'admin').single();
+                if(adminProfile && session.user.email === adminProfile.email) {
+                    setUser({
+                        id: adminProfile.id,
+                        name: adminProfile.full_name,
+                        email: adminProfile.email,
+                        avatarUrl: adminProfile.avatar_url,
+                        role: 'admin',
+                        bio: adminProfile.bio || '',
+                        settings: { enableAiFilter: adminProfile.enable_ai_filter || false }
+                    });
+                } else {
+                    setUser(null);
+                }
             }
         } else {
             setUser(null);
@@ -119,40 +126,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const validateStudentId = async (studentId: string, pin: string): Promise<boolean> => {
-    const record = mockStudentIds.find(
-      (id) => id.studentId === studentId && id.pin === pin
-    );
-    return !!record && !record.isRegistered;
+    const { data, error } = await supabase
+        .from('student_ids')
+        .select('*')
+        .eq('student_id', studentId)
+        .eq('pin', pin)
+        .single();
+    
+    if(error || !data){
+        return false;
+    }
+
+    return !data.is_registered;
   };
 
   const register = async (studentId: string, email: string, name: string, password?: string): Promise<boolean> => {
     
-    if (!password) {
-      return false;
-    }
-    
-    const { data: { user }, error: authError } = await supabase.auth.signUp({
+    // This is now just creating a request, not signing up the user.
+    const { error } = await supabase.from('registration_requests').insert({
+        student_id: studentId,
         email: email,
-        password: password,
-        options: {
-          data: {
-            full_name: name,
-          }
-        }
+        name: name,
+        status: 'pending'
     });
 
-    if(authError){
-        console.error("Error creating user", authError);
+    if(error){
+        console.error("Error creating registration request", error);
         return false;
     }
 
-    // Update the student ID to be registered
-    const studentIdRecord = mockStudentIds.find(id => id.studentId === studentId);
-    if (studentIdRecord) {
-        studentIdRecord.isRegistered = true;
-    }
-
-    router.push('/confirm-email');
+    // Since we are not creating a user, we don't send a confirmation email yet.
+    // That happens after admin approval.
+    router.push('/'); // Go back to login, maybe show a "request sent" message.
 
     return true;
   };

@@ -44,7 +44,7 @@ export default function RegisterPage() {
       return;
     }
 
-    const success = await register(studentId, email, name);
+    const success = await register(studentId, email, name, password); // Pass password to be stored if needed.
     if (success) {
       toast({
         title: "Request Submitted",
@@ -85,14 +85,24 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="pin">PIN</Label>
-              <Input
-                id="pin"
-                type="password"
-                placeholder="Provided by admin"
-                required
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-              />
+               <div className="relative">
+                <Input
+                    id="pin"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+                    onClick={() => setShowPassword(!showPassword)}
+                >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                </Button>
+              </div>
             </div>
              <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
@@ -122,7 +132,7 @@ export default function RegisterPage() {
                     {showPassword ? <EyeOff /> : <Eye />}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">You will use this to log in.</p>
+              <p className="text-xs text-muted-foreground">You will use this to log in after approval.</p>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
