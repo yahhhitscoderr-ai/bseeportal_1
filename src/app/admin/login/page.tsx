@@ -88,7 +88,7 @@ export default function AdminLoginPage() {
               <Label htmlFor="studentId">Admin ID</Label>
               <Input
                 id="studentId"
-                placeholder="ADMIN-001"
+                placeholder=""
                 required
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
