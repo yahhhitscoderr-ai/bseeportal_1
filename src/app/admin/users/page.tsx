@@ -1,20 +1,22 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { allRoles, users as initialUsers, studentIds as initialStudentIds } from "@/lib/data";
+import { allRoles, studentIds as initialStudentIds } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Role, StudentId } from '@/lib/types';
+import { Role, StudentId, User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { useAuth } from '@/lib/auth-context';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const getInitials = (name: string) => {
+    if (!name) return 'U';
     const names = name.split(' ');
     return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
 };
@@ -79,38 +81,72 @@ interface RegistrationRequest {
 
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useState<User[]>([]);
   const [studentIds, setStudentIds] = useState(initialStudentIds);
   const [registrationRequests, setRegistrationRequests] = useState<RegistrationRequest[]>([]);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { supabase } = useAuth();
 
 
   useEffect(() => {
-    const fetchRequests = async () => {
+    const fetchInitialData = async () => {
         if (!supabase) return;
-        const { data, error } = await supabase.from('registration_requests').select('*').eq('status', 'pending');
-        if (error) {
-            console.error('Error fetching registration requests:', error);
+        setLoading(true);
+
+        const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
+        if (usersError) {
+            console.error('Error fetching users:', usersError);
+            toast({ title: "Error", description: "Could not fetch users.", variant: "destructive" });
+        } else {
+             const mappedUsers: User[] = usersData.map(u => ({
+                id: u.id,
+                name: u.full_name,
+                email: u.email,
+                avatarUrl: u.avatar_url,
+                role: u.role || 'representative',
+                bio: u.bio || '',
+                settings: { enableAiFilter: u.enable_ai_filter || false }
+            }));
+            setUsers(mappedUsers);
+        }
+
+
+        const { data: requestsData, error: requestsError } = await supabase.from('registration_requests').select('*').eq('status', 'pending');
+        if (requestsError) {
+            console.error('Error fetching registration requests:', requestsError);
             toast({ title: "Error", description: "Could not fetch registration requests.", variant: "destructive" });
         } else {
-            setRegistrationRequests(data || []);
+            setRegistrationRequests(requestsData || []);
         }
+
+        setLoading(false);
     };
-    fetchRequests();
+    fetchInitialData();
   }, [supabase, toast]);
 
 
-  const handleRoleChange = (userId: string, newRole: Role) => {
-    setUsers(currentUsers =>
-      currentUsers.map(user =>
-        user.id === userId ? { ...user, role: newRole } : user
-      )
-    );
-    toast({
-        title: "Role Updated",
-        description: `User role has been successfully changed to ${newRole}.`
-    })
+  const handleRoleChange = async (userId: string, newRole: Role) => {
+    if(!supabase) return;
+
+    const { error } = await supabase.from('profiles').update({ role: newRole }).eq('id', userId);
+    if(error){
+        toast({
+            title: "Error updating role",
+            description: error.message,
+            variant: "destructive"
+        });
+    } else {
+        setUsers(currentUsers =>
+          currentUsers.map(user =>
+            user.id === userId ? { ...user, role: newRole } : user
+          )
+        );
+        toast({
+            title: "Role Updated",
+            description: `User role has been successfully changed to ${newRole}.`
+        })
+    }
   };
 
   const handleStudentIdCreated = (newId: StudentId) => {
@@ -121,25 +157,8 @@ export default function UserManagementPage() {
   const handleRequest = async (request: RegistrationRequest, newStatus: 'approved' | 'rejected') => {
     if (!supabase) return;
 
-    if(newStatus === 'approved') {
-        const { data: { user }, error: authError } = await supabase.auth.signUp({
-            email: request.email,
-            // In a real app, you'd have a secure way to set a password.
-            // For this demo, we'll use a default password.
-            password: 'password123',
-            options: {
-              data: {
-                full_name: request.name,
-              }
-            }
-        });
-        
-        if (authError) {
-             toast({ title: "Error", description: `Failed to create user: ${authError.message}`, variant: "destructive" });
-             return;
-        }
-
-    }
+    // This function will now only update the status, user creation happens on registration
+    // and confirmation. We can simplify this. If an admin approves, a user might get roles.
 
     const { error } = await supabase
         .from('registration_requests')
@@ -151,6 +170,9 @@ export default function UserManagementPage() {
     } else {
         toast({ title: "Success", description: `Request has been ${newStatus}.` });
         setRegistrationRequests(prev => prev.filter(r => r.id !== request.id));
+        if (newStatus === 'approved') {
+            // Optional: refetch users to include the newly visible user
+        }
     }
   }
 
@@ -240,40 +262,51 @@ export default function UserManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map(user => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarImage src={user.avatarUrl} />
-                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{user.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    <RoleBadge role={user.role} />
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={user.role}
-                      onValueChange={(value: Role) => handleRoleChange(user.id, value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {allRoles.map(role => (
-                          <SelectItem key={role} value={role} className="capitalize">
-                            {role}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {loading ? (
+                Array.from({length: 5}).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell><Skeleton className="h-10 w-40" /></TableCell>
+                        <TableCell><Skeleton className="h-10 w-40" /></TableCell>
+                        <TableCell><Skeleton className="h-10 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-10 w-40" /></TableCell>
+                    </TableRow>
+                ))
+              ) : (
+                users.map(user => (
+                    <TableRow key={user.id}>
+                    <TableCell>
+                        <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={user.avatarUrl} />
+                            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium">{user.name}</span>
+                        </div>
+                    </TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell>
+                        <RoleBadge role={user.role} />
+                    </TableCell>
+                    <TableCell>
+                        <Select
+                        value={user.role}
+                        onValueChange={(value: Role) => handleRoleChange(user.id, value)}
+                        >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {allRoles.map(role => (
+                            <SelectItem key={role} value={role} className="capitalize">
+                                {role}
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                    </TableCell>
+                    </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>

@@ -45,9 +45,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         if (session) {
-            const foundUser = mockUsers.find(u => u.email.toLowerCase() === session.user.email?.toLowerCase());
-            if (foundUser) {
-                setUser(foundUser);
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', session.user.id)
+              .single();
+
+            if (profile) {
+              setUser({
+                id: profile.id,
+                name: profile.full_name,
+                email: session.user.email!,
+                avatarUrl: profile.avatar_url,
+                role: profile.role || 'representative',
+                bio: profile.bio || '',
+                settings: { enableAiFilter: profile.enable_ai_filter || false },
+              });
+            } else {
+               // Fallback to mock user if profile not found, for admin case
+               const foundUser = mockUsers.find(u => u.email.toLowerCase() === session.user.email?.toLowerCase());
+               if (foundUser) {
+                   setUser(foundUser);
+               } else {
+                  setUser(null);
+               }
             }
         } else {
             setUser(null);
@@ -86,15 +107,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
     
-    const foundUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (foundUser) {
-      setUser(foundUser);
-      setLoading(false);
-      return true;
-    }
-
+    // Auth state change will handle setting the user
     setLoading(false);
-    return false;
+    return true;
   };
 
   const logout = async () => {
