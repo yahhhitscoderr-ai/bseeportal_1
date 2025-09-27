@@ -21,7 +21,7 @@ import { Eye, EyeOff } from "lucide-react"
 export default function LoginPage() {
   const { user, login, loading } = useAuth()
   const router = useRouter()
-  const [email, setEmail] = React.useState("mayor@campus.edu")
+  const [email, setEmail] = React.useState("admin@campus.edu")
   const [password, setPassword] = React.useState("password123")
   const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -39,7 +39,8 @@ export default function LoginPage() {
     if (!success) {
       setError("Invalid email or password. Please try again.")
     } else {
-      router.push("/dashboard")
+      // The redirect to /dashboard will happen in the useEffect
+      // or if the user is an admin, they can navigate via the UI
     }
   }
 
