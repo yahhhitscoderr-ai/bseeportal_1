@@ -16,12 +16,14 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { useEffect } from "react"
 import { Logo } from "@/components/shared/logo"
+import { Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
   const { user, login, loading } = useAuth()
   const router = useRouter()
   const [email, setEmail] = React.useState("mayor@campus.edu")
   const [password, setPassword] = React.useState("password123")
+  const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState("")
 
   useEffect(() => {
@@ -79,13 +81,24 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                required 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </Button>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
