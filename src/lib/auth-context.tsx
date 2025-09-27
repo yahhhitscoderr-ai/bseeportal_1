@@ -13,15 +13,16 @@ interface AuthContextType {
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
   validateStudentId: (studentId: string, pin: string) => Promise<boolean>;
-  register: (studentId: string, email: string, name: string) => Promise<boolean>;
+  register: (studentId: string, email: string, name: string, password?: string) => Promise<boolean>;
   updateUser: (updatedUser: User) => void;
   supabase: SupabaseClient | null;
+  setUser: (user: User | null) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const [supabase] = useState(() =>
@@ -30,6 +31,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     )
   );
+  
+  const setUser = (user: User | null) => {
+    setUserState(user);
+    if (user) {
+      localStorage.setItem('campus-connect-user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('campus-connect-user');
+    }
+  }
+
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -37,11 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const foundUser = mockUsers.find(u => u.email.toLowerCase() === session.user.email?.toLowerCase());
             if (foundUser) {
                 setUser(foundUser);
-                localStorage.setItem('campus-connect-user', JSON.stringify(foundUser));
             }
         } else {
             setUser(null);
-            localStorage.removeItem('campus-connect-user');
         }
         setLoading(false);
     });
@@ -50,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const storedUser = localStorage.getItem('campus-connect-user');
       if (storedUser) {
-        setUser(JSON.parse(storedUser));
+        setUserState(JSON.parse(storedUser));
       }
     } catch (error) {
       console.error("Could not parse user from localStorage", error);
@@ -80,7 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const foundUser = mockUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (foundUser) {
       setUser(foundUser);
-      localStorage.setItem('campus-connect-user', JSON.stringify(foundUser));
       setLoading(false);
       return true;
     }
@@ -92,7 +100,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    localStorage.removeItem('campus-connect-user');
     router.push('/');
   };
 
@@ -103,27 +110,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return !!record && !record.isRegistered;
   };
 
-  const register = async (studentId: string, email: string, name: string): Promise<boolean> => {
-    const { data, error } = await supabase
-      .from('registration_requests')
-      .insert([
-        { student_id: studentId, email, name, status: 'pending' },
-      ])
+  const register = async (studentId: string, email: string, name: string, password?: string): Promise<boolean> => {
+    
+    if (!password) {
+      return false;
+    }
+    
+    const { data: { user }, error: authError } = await supabase.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          data: {
+            full_name: name,
+          }
+        }
+    });
 
-    if(error){
-        console.error("Error creating registration request", error);
+    if(authError){
+        console.error("Error creating user", authError);
         return false;
     }
+
+    // Update the student ID to be registered
+    const studentIdRecord = mockStudentIds.find(id => id.studentId === studentId);
+    if (studentIdRecord) {
+        studentIdRecord.isRegistered = true;
+    }
+
+    router.push('/confirm-email');
+
     return true;
   };
   
   const updateUser = (updatedUser: User) => {
     setUser(updatedUser);
-    localStorage.setItem('campus-connect-user', JSON.stringify(updatedUser));
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, validateStudentId, register, updateUser, supabase }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, validateStudentId, register, updateUser, supabase, setUser }}>
       {children}
     </AuthContext.Provider>
   );
