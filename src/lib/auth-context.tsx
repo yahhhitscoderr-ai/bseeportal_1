@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -141,23 +142,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (studentId: string, email: string, name: string, password?: string): Promise<boolean> => {
+    if (!password) return false;
     
-    // This is now just creating a request, not signing up the user.
-    const { error } = await supabase.from('registration_requests').insert({
-        student_id: studentId,
-        email: email,
-        name: name,
-        status: 'pending'
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+            data: {
+                full_name: name,
+            }
+        }
     });
 
-    if(error){
-        console.error("Error creating registration request", error);
+    if (authError || !authData.user) {
+        console.error("Error during sign up:", authError?.message);
         return false;
     }
 
-    // Since we are not creating a user, we don't send a confirmation email yet.
-    // That happens after admin approval.
-    router.push('/'); // Go back to login, maybe show a "request sent" message.
+    const { error: profileError } = await supabase.from('profiles').insert({
+        id: authData.user.id,
+        full_name: name,
+        email: email,
+        role: 'representative' // Default role
+    });
+
+    if (profileError) {
+        console.error("Error creating profile:", profileError.message);
+        // Consider deleting the user from auth if profile creation fails
+        return false;
+    }
+    
+    const { error: idUpdateError } = await supabase
+        .from('student_ids')
+        .update({ is_registered: true })
+        .eq('student_id', studentId);
+
+    if (idUpdateError) {
+        console.error("Error updating student id status:", idUpdateError.message);
+        // This is not ideal, as the user is created but the ID is not marked.
+        // Handle this case based on app requirements.
+    }
+    
+    router.push('/confirm-email');
 
     return true;
   };

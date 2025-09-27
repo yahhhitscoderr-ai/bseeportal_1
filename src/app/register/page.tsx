@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -44,15 +45,11 @@ export default function RegisterPage() {
       return;
     }
 
-    const success = await register(studentId, email, name, password); // Pass password to be stored if needed.
+    const success = await register(studentId, email, name, password);
     if (success) {
-      toast({
-        title: "Request Submitted",
-        description: "Your account registration request has been submitted for admin approval.",
-      });
-      router.push("/");
+      // The register function now redirects to /confirm-email
     } else {
-      setError("Registration failed. Please try again.");
+      setError("Registration failed. The email may already be in use.");
     }
     setLoading(false);
   };
@@ -137,7 +134,7 @@ export default function RegisterPage() {
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
               <Button className="w-full" type="submit" disabled={loading}>
-              {loading ? "Registering..." : "Submit for Approval"}
+              {loading ? "Registering..." : "Register"}
             </Button>
           </CardFooter>
         </form>

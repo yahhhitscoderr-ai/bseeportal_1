@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -87,19 +88,9 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
   )
 }
 
-interface RegistrationRequest {
-    id: number;
-    student_id: string;
-    name: string;
-    email: string;
-    status: 'pending' | 'approved' | 'rejected';
-}
-
-
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [studentIds, setStudentIds] = useState<StudentId[]>([]);
-  const [registrationRequests, setRegistrationRequests] = useState<RegistrationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { supabase } = useAuth();
@@ -111,14 +102,12 @@ export default function UserManagementPage() {
         setLoading(true);
 
         const usersPromise = supabase.from('profiles').select('*');
-        const requestsPromise = supabase.from('registration_requests').select('*').eq('status', 'pending');
         const studentIdsPromise = supabase.from('student_ids').select('*').order('student_id');
 
         const [
             { data: usersData, error: usersError }, 
-            { data: requestsData, error: requestsError },
             { data: studentIdsData, error: studentIdsError }
-        ] = await Promise.all([usersPromise, requestsPromise, studentIdsPromise]);
+        ] = await Promise.all([usersPromise, studentIdsPromise]);
         
         if (usersError) {
             console.error('Error fetching users:', usersError);
@@ -134,13 +123,6 @@ export default function UserManagementPage() {
                 settings: { enableAiFilter: u.enable_ai_filter || false }
             }));
             setUsers(mappedUsers);
-        }
-
-        if (requestsError) {
-            console.error('Error fetching registration requests:', requestsError);
-            toast({ title: "Error", description: "Could not fetch registration requests.", variant: "destructive" });
-        } else {
-            setRegistrationRequests(requestsData || []);
         }
 
         if(studentIdsError) {
@@ -188,75 +170,9 @@ export default function UserManagementPage() {
     setStudentIds(currentIds => [newId, ...currentIds].sort((a, b) => a.studentId.localeCompare(b.studentId)));
   }
 
-  const handleRequest = async (request: RegistrationRequest, newStatus: 'approved' | 'rejected') => {
-    if (!supabase) return;
-
-    const { error } = await supabase
-        .from('registration_requests')
-        .update({ status: newStatus })
-        .eq('id', request.id);
-
-    if (error) {
-        toast({ title: "Error", description: "Failed to update request.", variant: "destructive" });
-    } else {
-        toast({ title: "Success", description: `Request has been ${newStatus}.` });
-        setRegistrationRequests(prev => prev.filter(r => r.id !== request.id));
-        if (newStatus === 'approved') {
-            const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
-             if (!usersError && usersData) {
-                const mappedUsers: User[] = usersData.map(u => ({
-                    id: u.id,
-                    name: u.full_name,
-                    email: u.email,
-                    avatarUrl: u.avatar_url,
-                    role: u.role || 'representative',
-                    bio: u.bio || '',
-                    settings: { enableAiFilter: u.enable_ai_filter || false }
-                }));
-                setUsers(mappedUsers);
-            }
-        }
-    }
-  }
-
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold font-headline">User Management</h1>
-
-      <Card>
-        <CardHeader>
-            <CardTitle>Registration Requests</CardTitle>
-        </CardHeader>
-        <CardContent>
-            {registrationRequests.length > 0 ? (
-                 <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Student ID</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {registrationRequests.map(req => (
-                            <TableRow key={req.id}>
-                                <TableCell>{req.name}</TableCell>
-                                <TableCell>{req.email}</TableCell>
-                                <TableCell>{req.student_id}</TableCell>
-                                <TableCell className="text-right space-x-2">
-                                    <Button size="sm" onClick={() => handleRequest(req, 'approved')}>Approve</Button>
-                                    <Button size="sm" variant="destructive" onClick={() => handleRequest(req, 'rejected')}>Reject</Button>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            ): (
-                <p className="text-muted-foreground">No pending registration requests.</p>
-            )}
-        </CardContent>
-      </Card>
       
       <CreateStudentIdForm onStudentIdCreated={handleStudentIdCreated} />
 
