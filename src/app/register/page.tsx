@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState } from "react";
@@ -18,11 +19,9 @@ import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { validateStudentId } from "./actions";
+import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
-  const [studentId, setStudentId] = useState("");
-  const [pin, setPin] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +30,7 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { register } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
 
   const handleRegistration = async (e: React.FormEvent) => {
@@ -38,22 +38,17 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     setError("");
 
-    // 1. Validate Student ID and PIN first using the server action
-    const validationResult = await validateStudentId({ studentId, pin });
-    if (!validationResult.success) {
-      setError(validationResult.message || "Invalid Student ID or PIN.");
-      setIsSubmitting(false);
-      return;
-    }
+    const registrationSuccess = await register(email, name, password);
 
-    // 2. If validation is successful, proceed with registration
-    const registrationSuccess = await register(email, name, password, studentId, pin);
     if (!registrationSuccess) {
       setError("Registration failed. The email may already be in use or an error occurred.");
       setIsSubmitting(false);
     } else {
-        // On success, the register function in auth-context handles the redirect.
-        // No need to do anything here.
+        toast({
+            title: "Registration Successful",
+            description: "Welcome! You are now being redirected.",
+        });
+        // The auth context will redirect to the dashboard on user state change.
     }
   };
 
@@ -68,18 +63,6 @@ export default function RegisterPage() {
         <form onSubmit={handleRegistration}>
             <CardContent className="space-y-4">
             {error && <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm">{error}</div>}
-            
-            <div className="space-y-2">
-                <Label htmlFor="studentId">Student ID</Label>
-                <Input id="studentId" placeholder="e.g., 2024-0001" required value={studentId} onChange={(e) => setStudentId(e.target.value)} />
-            </div>
-
-            <div className="space-y-2">
-                <Label htmlFor="pin">PIN</Label>
-                <Input id="pin" type="password" placeholder="Your 4-digit PIN" required value={pin} onChange={(e) => setPin(e.target.value)} />
-            </div>
-            
-            <hr className="my-4" />
 
             <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
@@ -88,7 +71,7 @@ export default function RegisterPage() {
 
             <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" type="email" placeholder="m@example.com" required value={email} onChange={(e) => setEmail(e.τarget.value)} />
             </div>
 
             <div className="space-y-2">

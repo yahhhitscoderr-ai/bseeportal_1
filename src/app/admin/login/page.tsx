@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState } from "react";
@@ -56,7 +57,7 @@ export default function AdminLoginPage() {
        return;
     }
 
-    // Bypass Supabase auth and log in directly
+    // Bypass Firebase auth and log in directly
     setUser(adminUser);
     
     toast({
