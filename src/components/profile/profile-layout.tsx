@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useTransition } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,7 +14,6 @@ import { Button } from '../ui/button';
 import { Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/lib/auth-context';
-import { useTransition } from 'react';
 import { updateAvatarAction } from '@/app/profile/actions';
 
 function AboutTab({ user }: { user: User }) {
@@ -153,7 +152,8 @@ export function ProfileLayout({ user }: { user: User }) {
                 });
 
                 if (!response.ok) {
-                    throw new Error('Failed to upload to Cloudinary');
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message || 'Failed to upload to Cloudinary');
                 }
 
                 const data = await response.json();
