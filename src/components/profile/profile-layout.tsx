@@ -15,7 +15,7 @@ import { Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/lib/auth-context';
 import { useTransition } from 'react';
-import { uploadAvatarAction } from '@/app/profile/actions';
+import { updateAvatarAction } from '@/app/profile/actions';
 
 function AboutTab({ user }: { user: User }) {
     return (
@@ -124,33 +124,63 @@ export function ProfileLayout({ user }: { user: User }) {
         return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
     };
     
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (file && user) {
-            startUploadTransition(async () => {
-                const formData = new FormData();
-                formData.append('avatar', file);
-                formData.append('userId', user.id);
-                
-                const result = await uploadAvatarAction(formData);
+        if (!file || !user) return;
 
-                if (result.success && result.url) {
-                    if (user) {
-                        updateUser({ ...user, avatarUrl: result.url });
-                    }
+        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
+        if (!cloudName || !uploadPreset) {
+            toast({
+                title: "Upload Error",
+                description: "Cloudinary environment variables are not configured.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        startUploadTransition(async () => {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', uploadPreset);
+
+            try {
+                const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to upload to Cloudinary');
+                }
+
+                const data = await response.json();
+                const avatarUrl = data.secure_url;
+
+                const result = await updateAvatarAction({ userId: user.id, avatarUrl });
+
+                if (result.success) {
+                    updateUser({ ...user, avatarUrl });
                     toast({
                         title: "Avatar Uploaded",
                         description: "Your new profile picture has been saved.",
                     });
                 } else {
                     toast({
-                        title: "Upload Failed",
-                        description: result.error || "An unknown error occurred. Please try again.",
+                        title: "Update Failed",
+                        description: result.error || "Could not save the new avatar to your profile.",
                         variant: "destructive",
                     });
                 }
-            });
-        }
+            } catch (error: any) {
+                 toast({
+                    title: "Upload Failed",
+                    description: error.message || "An unknown error occurred during upload.",
+                    variant: "destructive",
+                });
+            }
+        });
     }
 
     const userAttendance = attendanceRecords[user.id] || [];
