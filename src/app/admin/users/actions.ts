@@ -54,8 +54,21 @@ export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[],
     const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
         studentId: id.student_id,
         pin: id.pin,
-        isRegistered: id.is_registered
+        isRegistered: id.is_registered,
+        userId: id.user_id,
+        userName: id.user_name
     }));
     
     return { studentIds: mappedStudentIds };
+}
+
+export async function getAllUsersAction(): Promise<{ users?: any[], error?: string }> {
+    const supabase = createClient();
+    const { data, error } = await supabase.from('profiles').select('*');
+
+    if (error) {
+        console.error('Error fetching users:', error);
+        return { error: 'Could not fetch users.' };
+    }
+    return { users: data };
 }

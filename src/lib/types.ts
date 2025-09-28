@@ -21,12 +21,15 @@ export interface User {
   settings: {
     enableAiFilter: boolean;
   }
+  studentId?: string;
 }
 
 export interface StudentId {
   studentId: string;
   pin: string;
   isRegistered: boolean;
+  userId?: string | null;
+  userName?: string | null;
 }
 
 export type PostType = 'announcement' | 'assignment' | 'project' | 'reminder' | 'event';
@@ -74,4 +77,15 @@ export interface Activity {
     name: string;
     date: string;
     description: string;
+}
+
+export interface Profile {
+  id: string;
+  student_id?: string;
+  name?: string;
+  email?: string;
+  role?: Role;
+  bio?: string;
+  avatar_url?: string;
+  enable_ai_filter?: boolean;
 }

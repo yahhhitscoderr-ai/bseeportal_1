@@ -1,20 +1,21 @@
 "use client"
 
 import { useEffect, useState, useTransition } from 'react';
-import { allRoles, users as initialUsers } from "@/lib/data";
+import { allRoles } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Role, User, StudentId } from '@/lib/types';
+import { Role, User, StudentId, Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createStudentIdAction, getStudentIdsAction } from './actions';
+import { createStudentIdAction, getStudentIdsAction, getAllUsersAction } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
+import { createClient } from '@/lib/supabase/client';
 
 const getInitials = (name: string) => {
     if (!name) return 'U';
@@ -23,7 +24,7 @@ const getInitials = (name: string) => {
 };
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<Profile[]>([]);
   const [studentIds, setStudentIds] = useState<StudentId[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadingStudentIds, setLoadingStudentIds] = useState(true);
@@ -33,17 +34,25 @@ export default function UserManagementPage() {
   const fetchInitialData = async () => {
         setLoadingStudentIds(true);
         setLoadingUsers(true);
-        const result = await getStudentIdsAction();
-
-        if(result.error) {
-            console.error('Error fetching student IDs:', result.error);
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        } else {
-            setStudentIds(result.studentIds || []);
-        }
         
-        // Display all users from the mock data
-        setUsers(initialUsers);
+        const [studentIdsResult, usersResult] = await Promise.all([
+            getStudentIdsAction(),
+            getAllUsersAction()
+        ]);
+
+        if(studentIdsResult.error) {
+            console.error('Error fetching student IDs:', studentIdsResult.error);
+            toast({ title: "Error", description: studentIdsResult.error, variant: "destructive" });
+        } else {
+            setStudentIds(studentIdsResult.studentIds || []);
+        }
+
+        if (usersResult.error) {
+            console.error('Error fetching users:', usersResult.error);
+            toast({ title: "Error", description: usersResult.error, variant: "destructive" });
+        } else {
+            setUsers(usersResult.users || []);
+        }
         
         setLoadingStudentIds(false);
         setLoadingUsers(false);
@@ -54,16 +63,27 @@ export default function UserManagementPage() {
   }, []);
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
-      // This is a mock implementation. In a real app, you'd update this in your database.
-      setUsers(currentUsers =>
-        currentUsers.map(user =>
-          user.id === userId ? { ...user, role: newRole } : user
-        )
-      );
-      toast({
-          title: "Role Updated (Mock)",
-          description: `User role has been successfully changed to ${newRole}.`
-      })
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('id', userId)
+        .select();
+
+      if (error) {
+          toast({ title: "Error", description: "Failed to update role.", variant: "destructive" });
+          console.error(error);
+      } else {
+          toast({
+              title: "Role Updated",
+              description: `User role has been successfully changed to ${newRole}.`
+          });
+          setUsers(currentUsers =>
+            currentUsers.map(user =>
+              user.id === userId ? { ...user, role: newRole } : user
+            )
+          );
+      }
   };
 
   const handleCreateStudentId = async (formData: FormData) => {
@@ -99,6 +119,7 @@ export default function UserManagementPage() {
                     <TableRow>
                         <TableHead>User</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Student ID</TableHead>
                         <TableHead>Current Role</TableHead>
                         <TableHead className="w-[180px]">Change Role</TableHead>
                     </TableRow>
@@ -109,6 +130,7 @@ export default function UserManagementPage() {
                             <TableRow key={i}>
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
+                                <TableCell><Skeleton className="h-10 w-24" /></TableCell>
                                 <TableCell><Skeleton className="h-10 w-20" /></TableCell>
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                             </TableRow>
@@ -119,27 +141,29 @@ export default function UserManagementPage() {
                             <TableCell>
                                 <div className="flex items-center gap-3">
                                 <Avatar>
-                                    <AvatarImage src={user.avatarUrl} />
-                                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                                    <AvatarImage src={user.avatar_url || undefined} />
+                                    <AvatarFallback>{getInitials(user.name || '')}</AvatarFallback>
                                 </Avatar>
                                 <span className="font-medium">{user.name}</span>
                                 </div>
                             </TableCell>
                             <TableCell>{user.email}</TableCell>
+                            <TableCell>{user.student_id || 'N/A'}</TableCell>
                             <TableCell>
-                                <RoleBadge role={user.role} />
+                                {user.role && <RoleBadge role={user.role} />}
                             </TableCell>
                             <TableCell>
                                 <Select
                                 value={user.role}
                                 onValueChange={(value: Role) => handleRoleChange(user.id, value)}
+                                disabled={user.role === 'admin'}
                                 >
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {allRoles.map(role => (
-                                    <SelectItem key={role} value={role} className="capitalize">
+                                    <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
                                         {role}
                                     </SelectItem>
                                     ))}

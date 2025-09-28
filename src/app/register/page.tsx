@@ -74,7 +74,7 @@ export default function RegisterPage() {
       setIsRegistering(false);
     } else if (result.user) {
         // Mark the student ID as registered in the background
-        await markStudentIdAsRegistered(studentId, result.user);
+        await markStudentIdAsRegistered(studentId, result.user.id, name);
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     }
   };

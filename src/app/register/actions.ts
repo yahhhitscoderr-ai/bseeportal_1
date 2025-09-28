@@ -2,7 +2,6 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server";
-import { User } from "@/lib/types";
 
 interface ValidationResult {
     success: boolean;
@@ -35,17 +34,27 @@ export async function validateStudentId(
     return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, user: User) {
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string) {
     const supabase = createClient();
     
-    // Update the student_ids table to mark it as registered and link it to the new user's ID and name.
-    const { error } = await supabase
+    // Update the student_ids table
+    const { error: studentIdError } = await supabase
         .from('student_ids')
-        .update({ is_registered: true, user_id: user.id, user_name: user.name })
+        .update({ is_registered: true, user_id: userId, user_name: name })
         .eq('student_id', studentId);
 
-    if (error) {
-        console.error("Error marking student ID as registered:", error);
+    if (studentIdError) {
+        console.error("Error marking student ID as registered:", studentIdError);
         // This is a non-critical error for the user flow, but should be logged for debugging.
+    }
+
+    // Update the profiles table with the student_id
+    const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ student_id: studentId })
+        .eq('id', userId);
+
+    if (profileError) {
+        console.error("Error updating profile with student ID:", profileError);
     }
 }
