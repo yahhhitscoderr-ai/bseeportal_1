@@ -39,20 +39,12 @@ export default function UserManagementPage() {
             console.error('Error fetching student IDs:', result.error);
             toast({ title: "Error", description: result.error, variant: "destructive" });
         } else {
-            const fetchedStudentIds = result.studentIds || [];
-            setStudentIds(fetchedStudentIds);
-            
-            const registeredUsers = initialUsers.filter(u => {
-              // The admin user is a special case.
-              if (u.role === 'admin') return true;
-              
-              // Find if there is a student id record that has been registered with this user's name
-              // In a real app you'd join on a user ID, but we are using mock data.
-              return fetchedStudentIds.some(sid => sid.isRegistered && sid.user_name === u.name);
-            });
-            
-            setUsers(registeredUsers);
+            setStudentIds(result.studentIds || []);
         }
+        
+        // Display all users from the mock data
+        setUsers(initialUsers);
+        
         setLoadingStudentIds(false);
         setLoadingUsers(false);
   }
