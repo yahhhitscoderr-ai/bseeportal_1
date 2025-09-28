@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { StudentId } from '@/lib/types';
 
 const studentIdSchema = z.object({
   studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
@@ -38,4 +39,23 @@ export async function createStudentIdAction(formData: FormData) {
     }
 
     return { studentId };
+}
+
+export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[], error?: string }> {
+    const supabase = createClient();
+
+    const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
+
+    if (studentIdsError) {
+        console.error('Error fetching student IDs from server action:', studentIdsError);
+        return { error: "Could not fetch student IDs. Please check database permissions and RLS policies." };
+    }
+    
+    const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
+        studentId: id.student_id,
+        pin: id.pin,
+        isRegistered: id.is_registered
+    }));
+    
+    return { studentIds: mappedStudentIds };
 }

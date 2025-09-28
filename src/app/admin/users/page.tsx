@@ -12,10 +12,9 @@ import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createStudentIdAction } from './actions';
+import { createStudentIdAction, getStudentIdsAction } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { createClient } from '@/lib/supabase/client';
 
 const getInitials = (name: string) => {
     if (!name) return 'U';
@@ -31,21 +30,15 @@ export default function UserManagementPage() {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
-  const supabase = createClient();
-
   const fetchInitialData = async () => {
         setLoadingStudentIds(true);
-        const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
-        if(studentIdsError) {
-            console.error('Error fetching student IDs:', studentIdsError);
-            toast({ title: "Error", description: "Could not fetch student IDs. You may need to enable Row Level Security (RLS) for the 'student_ids' table.", variant: "destructive", duration: 10000 });
+        const result = await getStudentIdsAction();
+
+        if(result.error) {
+            console.error('Error fetching student IDs:', result.error);
+            toast({ title: "Error", description: result.error, variant: "destructive" });
         } else {
-            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
-                studentId: id.student_id,
-                pin: id.pin,
-                isRegistered: id.is_registered
-            }));
-            setStudentIds(mappedStudentIds);
+            setStudentIds(result.studentIds || []);
         }
         setLoadingStudentIds(false);
   }
