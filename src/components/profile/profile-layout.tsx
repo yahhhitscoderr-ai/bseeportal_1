@@ -58,8 +58,8 @@ function AttendanceTab({ records }: { records: Attendance[] }) {
     );
 }
 
-function FundsTab({ records }: { records: Fund[] }) {
-    const total = records.reduce((acc, fund) => acc + fund.amount, 0);
+function FundsTab({ records }: { fundRecords: Fund[] }) {
+    const total = fundRecords.reduce((acc, fund) => acc + fund.amount, 0);
     return (
         <Card>
             <CardHeader>
@@ -78,7 +78,7 @@ function FundsTab({ records }: { records: Fund[] }) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {records.map((fund) => (
+                        {fundRecords.map((fund) => (
                             <TableRow key={fund.id}>
                                 <TableCell>{new Date(fund.date).toLocaleDateString()}</TableCell>
                                 <TableCell>{fund.description}</TableCell>
@@ -191,10 +191,10 @@ export function ProfileLayout({ user }: { user: User }) {
         <>
         <div className="space-y-6">
             <Card className="overflow-hidden">
-                <div className="h-24 bg-gradient-to-r from-primary to-accent" />
-                <CardContent className="relative p-6 pt-0">
-                    <div className="flex items-end gap-4 -mt-12">
-                        <div className="relative w-24 h-24">
+                <div className="h-20 bg-gradient-to-r from-primary to-accent" />
+                <CardContent className="p-6">
+                    <div className="flex items-center gap-4">
+                         <div className="relative -mt-16">
                             <div className="group relative">
                                 <Avatar className="h-24 w-24 border-4 border-card">
                                     <AvatarImage src={user.avatarUrl} alt={user.name} />
@@ -222,7 +222,7 @@ export function ProfileLayout({ user }: { user: User }) {
                             />
                         </div>
 
-                        <div className="pb-2">
+                        <div>
                             <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
                             <div className="flex items-center gap-2 mt-1">
                                 <RoleBadge role={user.role} />
@@ -241,7 +241,7 @@ export function ProfileLayout({ user }: { user: User }) {
                 </TabsList>
                 <TabsContent value="about" className="mt-6"><AboutTab user={user} /></TabsContent>
                 <TabsContent value="attendance" className="mt-6"><AttendanceTab records={userAttendance} /></TabsContent>
-                <TabsContent value="funds" className="mt-6"><FundsTab records={userFunds} /></TabsContent>
+                <TabsContent value="funds" className="mt-6"><FundsTab fundRecords={userFunds} /></TabsContent>
                 <TabsContent value="activities" className="mt-6"><ActivitiesTab records={userActivities} /></TabsContent>
             </Tabs>
         </div>
