@@ -2,12 +2,6 @@ import { User, Post, StudentId, Attendance, Fund, Activity, Role } from './types
 
 export const studentIds: StudentId[] = [
     { studentId: 'ADMIN-001', pin: '001-ABC', isRegistered: true },
-    { studentId: '2024-0001', pin: '1234', isRegistered: true },
-    { studentId: '2024-0002', pin: '1234', isRegistered: true },
-    { studentId: '2024-0003', pin: '1234', isRegistered: true },
-    { studentId: '2024-0004', pin: '1234', isRegistered: true },
-    { studentId: '2024-0005', pin: '1234', isRegistered: false },
-    { studentId: '2024-0006', pin: '1234', isRegistered: false },
 ];
 
 export const users: User[] = [
