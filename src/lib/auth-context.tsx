@@ -137,6 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const credentials: SignUpWithPasswordCredentials = {
       email,
       password,
+      options: {
+        data: {
+            name: options?.name,
+            student_id: options?.studentId,
+        }
+      }
     };
 
     const { data, error } = await supabase.auth.signUp(credentials);
@@ -147,13 +153,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     if (data.user && options) {
+      // Don't create profile here. It will be created on first login after email confirmation.
+      // Just mark the student ID as "pending" or associate it if needed.
       const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
-      if (!registrationResult.success) {
-          // This is a critical failure. The user was created in Auth but the profile failed.
-          // In a real app, you might want to delete the auth user or flag for manual intervention.
-          console.error("CRITICAL: User was created in Supabase Auth but failed to create profile and mark student ID. Error:", registrationResult.error);
-          return { user: null, error: `Registration failed after user creation. ${registrationResult.error}` };
-      }
+       if (!registrationResult.success) {
+          // This is a serious issue as it can lead to data inconsistency.
+          console.error("CRITICAL: Failed to mark student ID during registration. Error:", registrationResult.error);
+          // Don't block the user from signing up, but log this for admin attention.
+       }
     }
     
     return { user: data.user };
