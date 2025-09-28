@@ -191,40 +191,42 @@ export function ProfileLayout({ user }: { user: User }) {
         <>
         <div className="space-y-6">
             <Card className="overflow-hidden">
-                <div className="h-32 bg-gradient-to-r from-primary to-accent" />
-                <CardContent className="relative p-6">
-                    <div className="relative w-24 h-24 -top-12 left-6">
-                        <div className="group relative">
-                            <Avatar className="h-24 w-24 border-4 border-card">
-                                <AvatarImage src={user.avatarUrl} alt={user.name} />
-                                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                            </Avatar>
-                             <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="h-16 w-16 rounded-full hover:bg-black/50"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={isUploading}
-                                    title="Upload new photo"
-                                >
-                                    {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div> : <Upload className="h-8 w-8 text-white" />}
-                                </Button>
+                <div className="h-24 bg-gradient-to-r from-primary to-accent" />
+                <CardContent className="relative p-6 pt-0">
+                    <div className="flex items-end gap-4 -mt-12">
+                        <div className="relative w-24 h-24">
+                            <div className="group relative">
+                                <Avatar className="h-24 w-24 border-4 border-card">
+                                    <AvatarImage src={user.avatarUrl} alt={user.name} />
+                                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                                </Avatar>
+                                <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-16 w-16 rounded-full hover:bg-black/50"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={isUploading}
+                                        title="Upload new photo"
+                                    >
+                                        {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div> : <Upload className="h-8 w-8 text-white" />}
+                                    </Button>
+                                </div>
                             </div>
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                className="hidden"
+                                onChange={handleFileChange}
+                                accept="image/png, image/jpeg, image/gif"
+                            />
                         </div>
-                         <input
-                            type="file"
-                            ref={fileInputRef}
-                            className="hidden"
-                            onChange={handleFileChange}
-                            accept="image/png, image/jpeg, image/gif"
-                        />
-                    </div>
 
-                    <div className="pt-14">
-                        <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
-                        <div className="flex items-center gap-2 mt-1">
-                            <RoleBadge role={user.role} />
+                        <div className="pb-2">
+                            <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
+                            <div className="flex items-center gap-2 mt-1">
+                                <RoleBadge role={user.role} />
+                            </div>
                         </div>
                     </div>
                 </CardContent>
