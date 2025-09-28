@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -10,8 +10,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
 import { Button } from '../ui/button';
-import { Camera } from 'lucide-react';
-import { AvatarGallery } from './avatar-gallery';
+import { Camera, Upload } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/lib/auth-context';
+import { useTransition } from 'react';
+import { uploadAvatarAction } from '@/app/profile/actions';
 
 function AboutTab({ user }: { user: User }) {
     return (
@@ -109,13 +112,45 @@ function ActivitiesTab({ records }: { records: Activity[] }) {
 
 
 export function ProfileLayout({ user }: { user: User }) {
-    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+    const { toast } = useToast();
+    const { updateUser } = useAuth();
+    const [isUploading, startUploadTransition] = useTransition();
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const getInitials = (name: string) => {
         if (!name) return 'U';
         const names = name.split(' ');
         return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
     };
+    
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file && user) {
+            startUploadTransition(async () => {
+                const formData = new FormData();
+                formData.append('avatar', file);
+                formData.append('userId', user.id);
+                
+                const result = await uploadAvatarAction(formData);
+
+                if (result.success && result.url) {
+                    if (user) {
+                        updateUser({ ...user, avatarUrl: result.url });
+                    }
+                    toast({
+                        title: "Avatar Uploaded",
+                        description: "Your new profile picture has been saved.",
+                    });
+                } else {
+                    toast({
+                        title: "Upload Failed",
+                        description: result.error || "An unknown error occurred. Please try again.",
+                        variant: "destructive",
+                    });
+                }
+            });
+        }
+    }
 
     const userAttendance = attendanceRecords[user.id] || [];
     const userFunds = fundRecords[user.id] || [];
@@ -127,20 +162,31 @@ export function ProfileLayout({ user }: { user: User }) {
             <Card className="overflow-hidden">
                 <div className="h-32 bg-gradient-to-r from-primary to-accent" />
                 <CardContent className="relative p-6">
-                    <div className="relative w-24 h-24 absolute -top-12 left-6">
-                         <Button
-                            onClick={() => setIsGalleryOpen(true)}
-                            className="w-full h-full rounded-full p-0 border-4 border-card group"
-                            variant="ghost"
-                        >
-                            <Avatar className="h-full w-full">
+                    <div className="relative w-24 h-24 -top-12 left-6">
+                        <div className="group relative">
+                            <Avatar className="h-24 w-24 border-4 border-card">
                                 <AvatarImage src={user.avatarUrl} alt={user.name} />
                                 <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                             </Avatar>
-                             <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Camera className="h-8 w-8 text-white" />
+                            <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-12 w-12 rounded-full hover:bg-black/50"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isUploading}
+                                >
+                                    {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div> : <Camera className="h-6 w-6 text-white" />}
+                                </Button>
                             </div>
-                        </Button>
+                        </div>
+                         <input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            onChange={handleFileChange}
+                            accept="image/png, image/jpeg, image/gif"
+                        />
                     </div>
 
                     <div className="pt-14">
@@ -165,7 +211,6 @@ export function ProfileLayout({ user }: { user: User }) {
                 <TabsContent value="activities" className="mt-6"><ActivitiesTab records={userActivities} /></TabsContent>
             </Tabs>
         </div>
-        <AvatarGallery isOpen={isGalleryOpen} onOpenChange={setIsGalleryOpen} />
         </>
     );
 }

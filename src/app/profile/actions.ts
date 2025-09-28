@@ -9,7 +9,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
     
-    const { error } = await supabase
+    const { data, error } = await supabase
         .from('profiles')
         .update({ avatar_url: avatarUrl })
         .eq('id', userId);
@@ -36,13 +36,27 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         return { success: false, error: "Missing file or user ID." };
     }
 
+    // Get user's student ID from their profile
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('student_id')
+      .eq('id', userId)
+      .single();
+
+    if (profileError || !profileData?.student_id) {
+        console.error('Error fetching student ID for avatar naming:', profileError);
+        return { success: false, error: "Could not find student ID to name the avatar file." };
+    }
+    
+    const studentId = profileData.student_id;
     const fileExt = file.name.split('.').pop();
-    const fileName = `${userId}/${Date.now()}.${fileExt}`;
+    const fileName = `profile_${studentId}.${fileExt}`;
+    const filePath = `${userId}/${fileName}`; // Store in a user-specific folder for security
 
     try {
-        const { data: uploadData, error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
             .from('avatars')
-            .upload(fileName, file);
+            .upload(filePath, file, { upsert: true }); // Use upsert to overwrite existing profile picture
 
         if (uploadError) {
             throw uploadError;
@@ -50,7 +64,7 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         
         const { data: urlData } = supabase.storage
           .from('avatars')
-          .getPublicUrl(fileName);
+          .getPublicUrl(filePath);
 
         if (!urlData.publicUrl) {
              return { success: false, error: "Could not get public URL for avatar." };

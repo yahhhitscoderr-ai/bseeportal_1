@@ -14,10 +14,10 @@ import {
 import { PlaceHolderImages, ImagePlaceholder } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { uploadAvatarAction, updateAvatarAction } from "@/app/profile/actions";
+import { updateAvatarAction } from "@/app/profile/actions";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, Upload } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 
 interface AvatarGalleryProps {
   isOpen: boolean;
@@ -28,9 +28,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
   const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || "");
-  const [isUploading, startUploadTransition] = useTransition();
   const [isSaving, startSaveTransition] = useTransition();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const baseAvatarImages = PlaceHolderImages.filter(img => img.id.startsWith("avatar-"));
   const [avatarImages, setAvatarImages] = useState<ImagePlaceholder[]>(baseAvatarImages);
@@ -43,57 +41,14 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
             imageUrl: user.avatarUrl,
             imageHint: 'current avatar'
         };
-        // Avoid adding duplicates
         if (!avatarImages.some(img => img.imageUrl === user.avatarUrl)) {
-           setAvatarImages(prev => [currentUserAvatar, ...prev.filter(p => !p.id.startsWith('uploaded-'))]);
+           setAvatarImages(prev => [currentUserAvatar, ...prev]);
         }
-    } else if (isOpen) {
-       setAvatarImages(baseAvatarImages);
+    }
+    if(isOpen) {
        setSelectedAvatar(user?.avatarUrl || "");
     }
   }, [isOpen, user?.avatarUrl]);
-
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && user) {
-        startUploadTransition(async () => {
-            const formData = new FormData();
-            formData.append('avatar', file);
-            formData.append('userId', user.id);
-            
-            const result = await uploadAvatarAction(formData);
-
-             if (result.success && result.url) {
-                // The user object in context needs to be updated with the new URL
-                if (user) {
-                    updateUser({ ...user, avatarUrl: result.url });
-                }
-                toast({
-                    title: "Avatar Uploaded",
-                    description: "Your new avatar has been saved and applied.",
-                });
-
-                const newAvatar: ImagePlaceholder = {
-                    id: `uploaded-${Date.now()}`,
-                    description: 'Uploaded Avatar',
-                    imageUrl: result.url,
-                    imageHint: 'uploaded avatar'
-                };
-                 // Add the new avatar to the gallery and select it
-                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar' && !img.id.startsWith('uploaded-'))]);
-                setSelectedAvatar(result.url);
-                onOpenChange(false); // Close dialog on successful upload
-            } else {
-                toast({
-                    title: "Upload Failed",
-                    description: result.error || "An unknown error occurred. Please check the file type and size.",
-                    variant: "destructive",
-                });
-            }
-        });
-    }
-  }
 
   const handleSaveAvatar = () => {
     if (!user || !selectedAvatar || selectedAvatar === user.avatarUrl) {
@@ -122,7 +77,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
     });
   };
 
-  const isPending = isUploading || isSaving;
+  const isPending = isSaving;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -130,25 +85,11 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
         <DialogHeader>
           <DialogTitle>Choose Your Avatar</DialogTitle>
           <DialogDescription>
-            Select an image from the gallery or upload your own to set as your new profile picture.
+            Select an image from the gallery to set as your new profile picture.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="border-t pt-4">
-             <Button onClick={() => fileInputRef.current?.click()} disabled={isPending}>
-                <Upload className="mr-2 h-4 w-4" />
-                {isUploading ? 'Uploading...' : 'Upload Photo'}
-            </Button>
-            <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleFileChange}
-                accept="image/png, image/jpeg, image/gif"
-            />
-        </div>
-
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 py-4 max-h-[50vh] overflow-y-auto border-t">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 py-4 max-h-[50vh] overflow-y-auto border-t mt-4">
           {avatarImages.map((image) => (
             <div
               key={image.id}
