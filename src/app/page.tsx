@@ -110,9 +110,6 @@ export default function LoginPage() {
             <Button className="w-full" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Signing In..." : "Sign In"}
             </Button>
-             <Button className="w-full" variant="outline" asChild>
-                <Link href="/admin/login">Admin</Link>
-            </Button>
             <p className="text-sm text-center text-muted-foreground">
               Don&apos;t have an account?{" "}
               <Link href="/register" className="font-medium text-primary hover:underline">
