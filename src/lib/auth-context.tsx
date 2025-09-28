@@ -34,9 +34,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function createProfileForUser(supabaseUser: SupabaseUser): Promise<Profile | null> {
     const supabase = createClient();
-    const name = supabaseUser.user_metadata.name || supabaseUser.email?.split('@')[0] || 'New User';
-    const avatar_url = supabaseUser.user_metadata.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
-    const studentId = supabaseUser.user_metadata.studentId;
+    const name = supabaseUser.raw_app_meta_data?.name || supabaseUser.email?.split('@')[0] || 'New User';
+    const avatar_url = supabaseUser.raw_app_meta_data?.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
+    const studentId = supabaseUser.raw_app_meta_data?.studentId;
 
     // 1. Create the user profile
     const { data: newProfile, error: profileError } = await supabase
