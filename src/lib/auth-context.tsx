@@ -115,18 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, name: string, password?: string, studentId?: string, pin?: string): Promise<boolean> => {
     if (!password || !studentId || !pin) return false;
     
-    // Server-side validation of student ID is in register/actions.ts
-    // This is a final client-side check.
-    const { data: idData, error: idError } = await supabase
-        .from('student_ids')
-        .select('*')
-        .eq('student_id', studentId)
-        .single();
-    
-    if (idError || !idData || idData.pin !== pin || idData.is_registered) {
-        console.error("Student ID validation failed on client before signup attempt.");
-        return false;
-    }
+    // Server-side validation of student ID is in register/actions.ts and called from the page.
+    // We don't need to re-validate here.
 
     const { data: authData, error: authError } = await supabase.auth.signUp({
         email,

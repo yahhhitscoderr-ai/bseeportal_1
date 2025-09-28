@@ -38,7 +38,7 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     setError("");
 
-    // 1. Validate Student ID and PIN first
+    // 1. Validate Student ID and PIN first using the server action
     const validationResult = await validateStudentId({ studentId, pin });
     if (!validationResult.success) {
       setError(validationResult.message || "Invalid Student ID or PIN.");
@@ -51,8 +51,10 @@ export default function RegisterPage() {
     if (!registrationSuccess) {
       setError("Registration failed. The email may already be in use or an error occurred.");
       setIsSubmitting(false);
+    } else {
+        // On success, the register function in auth-context handles the redirect.
+        // No need to do anything here.
     }
-    // On success, the register function in auth-context handles the redirect.
   };
 
   return (

@@ -14,9 +14,10 @@ export async function validateStudentId(
 ): Promise<ValidationResult> {
 
     const cookieStore = cookies()
+    // Use the service_role key to bypass RLS for this server-side validation
     const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
         {
             cookies: {
                 get(name: string) {
@@ -33,7 +34,8 @@ export async function validateStudentId(
         .single();
 
     if (error || !data) {
-        return { success: false, message: 'Student ID not found. You may need to create RLS policies for anonymous read access on the student_ids table.' };
+        console.error("Student ID validation error:", error);
+        return { success: false, message: 'Student ID not found. Please check your input.' };
     }
     
     if (data.is_registered) {
