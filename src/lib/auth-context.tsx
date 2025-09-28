@@ -7,6 +7,11 @@ import { useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendEmailVerification, updateProfile, AuthError, NextOrObserver, User as FirebaseUser } from 'firebase/auth';
 import { app } from './firebase/client'; // Import the Firebase app instance
 
+interface RegistrationResult {
+    user: User | null;
+    error?: string;
+}
+
 interface LoginResult {
   success: boolean;
   error?: string;
@@ -17,7 +22,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, name: string, password?: string) => Promise<User | null>;
+  register: (email: string, name: string, password?: string) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
   resendVerification: () => Promise<{ success: boolean; error?: string }>;
@@ -113,8 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const register = async (email: string, name: string, password?: string): Promise<User | null> => {
-    if (!password) return null;
+  const register = async (email: string, name: string, password?: string): Promise<RegistrationResult> => {
+    if (!password) return { user: null, error: 'Password is required.' };
     
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -132,10 +137,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
       await signOut(auth); // Sign out immediately, user must verify email before logging in.
-      return newUser;
+      return { user: newUser };
     } catch (error) {
         console.error("Error during sign up:", error);
-        return null;
+        const authError = error as AuthError;
+        return { user: null, error: authError.code || 'auth/generic-error' };
     }
   };
   
