@@ -5,7 +5,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { User } from './types';
 import { useRouter, usePathname } from 'next/navigation';
 import { ThirdPartyEmailPasswordAuth } from 'supertokens-auth-react/recipe/thirdpartyemailpassword';
-import { SessionAuth } from 'supertokens-auth-react/recipe/session';
+import Session from 'supertokens-auth-react/recipe/session';
 import { User as SuperTokensUser } from "supertokens-auth-react/lib/build/recipe/thirdpartyemailpassword";
 import { getMockUserByEmail, users as mockUsers } from './data';
 
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function checkSession() {
-      if (await SessionAuth.doesSessionExist()) {
+      if (await Session.doesSessionExist()) {
         try {
             setLoading(true);
             const supertokensUser = await ThirdPartyEmailPasswordAuth.getUser();
@@ -112,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     setLoading(true);
-    await SessionAuth.signOut();
+    await Session.signOut();
     setUser(null);
     router.push('/');
     setLoading(false);
