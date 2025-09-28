@@ -18,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 
 type CombinedUser = StudentId & { profile: Profile | null };
 
@@ -120,6 +122,14 @@ export default function UserManagementPage() {
               </Button>
             </div>
           </form>
+
+          <Alert className="mb-6">
+            <Info className="h-4 w-4" />
+            <AlertTitle>How Registration Works</AlertTitle>
+            <AlertDescription>
+              Users with an 'Available' status have been created by an admin but have not yet registered. To register, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the Student ID and PIN you provided them. Once they do, their status will change to 'Registered'.
+            </AlertDescription>
+          </Alert>
               
           <Separator className="my-6" />
 
