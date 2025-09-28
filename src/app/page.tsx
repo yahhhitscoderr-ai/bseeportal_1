@@ -22,8 +22,8 @@ import { Eye, EyeOff } from "lucide-react"
 export default function LoginPage() {
   const { user, login, loading } = useAuth()
   const router = useRouter()
-  const [email, setEmail] = React.useState("solomonjohnmark8@gmail.com")
-  const [password, setPassword] = React.useState("password123")
+  const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState("")
 
