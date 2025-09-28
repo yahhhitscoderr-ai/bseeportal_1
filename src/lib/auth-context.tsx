@@ -57,7 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             if (error) {
                 console.error("Error fetching profile:", error);
+                // Log out the user if their profile is missing, as the app cannot function.
+                await supabase.auth.signOut();
                 setUser(null);
+                // Provide a more specific error for the developer in the console.
+                console.error("Supabase profile fetch error. This could be due to RLS policies or a missing profile. Logging user out.");
             } else if (profile) {
                 const appUser: User = {
                     id: profile.id,
@@ -73,6 +77,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
                     router.replace('/dashboard');
                 }
+            } else {
+                 // This case handles when there's no error, but the profile is still null.
+                 // This can happen if the handle_new_user trigger fails silently.
+                 await supabase.auth.signOut();
+                 setUser(null);
+                 console.error(`Profile not found for user ${session.user.id}. Logging user out.`);
             }
         } else {
             setUser(null);
@@ -82,18 +92,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setLoading(false);
     });
-
-    // Also try to load from local storage on initial mount
-    try {
-        const storedUser = localStorage.getItem('campus-connect-user');
-        if (storedUser) {
-            setUserState(JSON.parse(storedUser));
-        }
-    } catch (e) {
-        console.error("Failed to parse user from local storage", e);
-    } finally {
-        setLoading(false);
-    }
 
     return () => {
         subscription.unsubscribe();
