@@ -36,12 +36,16 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
-    const success = await login(email, password)
-    if (!success) {
-      setError("Invalid email or password, or email not verified. Please try again.")
+    const result = await login(email, password)
+    
+    if (result.error) {
+      if (result.error === "auth/email-not-verified") {
+        setError("Your email is not verified. Please check your inbox for a verification link.");
+      } else {
+        setError("Invalid email or password. Please try again.")
+      }
     } else {
       // The redirect to /dashboard will happen in the useEffect
-      // or if the user is an admin, they can navigate via the UI
     }
   }
 
@@ -68,6 +72,11 @@ export default function LoginPage() {
             {error && (
               <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm">
                 {error}
+                {error.includes("not verified") && (
+                   <Button variant="link" asChild className="p-0 h-auto ml-1">
+                      <Link href={`/confirm-email?email=${encodeURIComponent(email)}`}>Resend link?</Link>
+                   </Button>
+                )}
               </div>
             )}
             <div className="space-y-2">
