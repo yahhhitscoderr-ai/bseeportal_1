@@ -17,7 +17,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
 
         if (error) {
             console.error("Error updating avatar in DB:", error);
-            return { success: false, error: "Database error: Could not save the new avatar." };
+            return { success: false, error: "Database error: Could not save the new avatar. Please check your Row Level Security policies in Supabase." };
         }
 
         revalidatePath('/profile');
