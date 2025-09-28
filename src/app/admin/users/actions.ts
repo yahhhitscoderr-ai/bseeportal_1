@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { Role } from '@/lib/types';
-import { createServerActionClient, createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 
@@ -16,10 +16,21 @@ const studentIdSchema = z.object({
 });
 
 export async function createStudentIdAction(formData: FormData) {
-    // For creating the initial admin, we need service-level access
-    // because no user is logged in yet.
-    // createServerActionClient runs in the user's context, which is anonymous here.
-    const supabase = createRouteHandlerClient({ cookies });
+    // This action can be called by an admin or during the initial bootstrap.
+    // For the initial admin creation, we need service-level access because no user is logged in.
+    // Using the service_role key is the correct way to bypass RLS for this one-time setup.
+    const cookieStore = cookies();
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!, // Use service role key for elevated privileges
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value
+                },
+            },
+        }
+    );
     
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
@@ -53,7 +64,18 @@ export async function createStudentIdAction(formData: FormData) {
 
 // This action combines student IDs and user profiles for the admin view.
 export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[], error?: string }> {
-    const supabase = createServerActionClient({ cookies });
+    const cookieStore = cookies();
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value
+                },
+            },
+        }
+    );
     try {
         const { data: studentIds, error: studentIdsError } = await supabase
             .from('student_ids')
@@ -95,7 +117,18 @@ export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[],
 }
 
 export async function updateUserRoleAction(userId: string, newRole: Role) {
-  const supabase = createServerActionClient({ cookies: cookies() });
+  const cookieStore = cookies();
+  const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+          cookies: {
+              get(name: string) {
+                  return cookieStore.get(name)?.value
+              },
+          },
+      }
+  );
   const { error } = await supabase
     .from('profiles')
     .update({ role: newRole })
