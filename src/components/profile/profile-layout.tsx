@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -15,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/lib/auth-context';
 import { useTransition } from 'react';
 import { uploadAvatarAction } from '@/app/profile/actions';
+import { AvatarGallery } from './avatar-gallery';
 
 function AboutTab({ user }: { user: User }) {
     return (
@@ -64,7 +66,7 @@ function FundsTab({ records }: { records: Fund[] }) {
             <CardHeader>
                 <div className="flex justify-between items-center">
                     <CardTitle>Funds</CardTitle>
-                    <div className="text-lg font-bold">Total: {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(total)}</div>
+                    <div className="text-lg font-bold">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(total)}</div>
                 </div>
             </CardHeader>
             <CardContent>
@@ -116,6 +118,7 @@ export function ProfileLayout({ user }: { user: User }) {
     const { updateUser } = useAuth();
     const [isUploading, startUploadTransition] = useTransition();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
     const getInitials = (name: string) => {
         if (!name) return 'U';
@@ -168,15 +171,26 @@ export function ProfileLayout({ user }: { user: User }) {
                                 <AvatarImage src={user.avatarUrl} alt={user.name} />
                                 <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                             </Avatar>
-                            <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                             <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                 <Button
                                     size="icon"
                                     variant="ghost"
                                     className="h-12 w-12 rounded-full hover:bg-black/50"
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={isUploading}
+                                    title="Upload new photo"
                                 >
-                                    {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div> : <Camera className="h-6 w-6 text-white" />}
+                                    {isUploading ? <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div> : <Upload className="h-6 w-6 text-white" />}
+                                </Button>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-12 w-12 rounded-full hover:bg-black/50"
+                                    onClick={() => setIsGalleryOpen(true)}
+                                    disabled={isUploading}
+                                    title="Choose from gallery"
+                                >
+                                    <Camera className="h-6 w-6 text-white" />
                                 </Button>
                             </div>
                         </div>
@@ -211,6 +225,7 @@ export function ProfileLayout({ user }: { user: User }) {
                 <TabsContent value="activities" className="mt-6"><ActivitiesTab records={userActivities} /></TabsContent>
             </Tabs>
         </div>
+        <AvatarGallery isOpen={isGalleryOpen} onOpenChange={setIsGalleryOpen} />
         </>
     );
 }

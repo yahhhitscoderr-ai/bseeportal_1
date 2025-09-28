@@ -9,20 +9,25 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
     
-    const { error } = await supabase
-        .from('profiles')
-        .update({ avatar_url: avatarUrl })
-        .eq('id', userId);
+    try {
+        const { error } = await supabase
+            .from('profiles')
+            .update({ avatar_url: avatarUrl })
+            .eq('id', userId);
 
-    if (error) {
-        console.error("Error updating avatar:", error);
-        return { success: false, error: "Failed to update your avatar. Please try again." };
+        if (error) {
+            console.error("Error updating avatar:", error);
+            return { success: false, error: error.message };
+        }
+
+        revalidatePath('/profile');
+        revalidatePath('/dashboard');
+        
+        return { success: true };
+    } catch (e: any) {
+        console.error("Unexpected error in updateAvatarAction:", e);
+        return { success: false, error: "An unexpected server error occurred." };
     }
-
-    revalidatePath('/profile');
-    revalidatePath('/dashboard');
-    
-    return { success: true };
 }
 
 export async function uploadAvatarAction(formData: FormData): Promise<{success: boolean, error?: string, url?: string}> {
@@ -37,7 +42,6 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     }
 
     try {
-        // Get user's student ID from their profile
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('student_id')
@@ -52,25 +56,26 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         const studentId = profileData.student_id;
         const fileExt = file.name.split('.').pop();
         const fileName = `profile_${studentId}.${fileExt}`;
-        const filePath = `${userId}/${fileName}`; // Store in a user-specific folder for security
+        const filePath = `${userId}/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
             .from('avatars')
-            .upload(filePath, file, { upsert: true }); // Use upsert to overwrite existing profile picture
+            .upload(filePath, file, { upsert: true });
 
         if (uploadError) {
-            throw uploadError;
+            console.error("Supabase upload error:", uploadError);
+            return { success: false, error: uploadError.message };
         }
         
         const { data: urlData } = supabase.storage
           .from('avatars')
           .getPublicUrl(filePath);
-
-        if (!urlData.publicUrl) {
-             return { success: false, error: "Could not get public URL for avatar." };
-        }
         
         const publicUrl = urlData.publicUrl;
+
+        if (!publicUrl) {
+            return { success: false, error: "Could not get public URL for avatar." };
+        }
         
         const { error: updateError } = await supabase
             .from('profiles')
@@ -78,7 +83,8 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
             .eq('id', userId);
 
         if (updateError) {
-            throw updateError;
+            console.error("Error updating profile with new avatar URL:", updateError);
+            return { success: false, error: updateError.message };
         }
         
         revalidatePath('/profile');
@@ -86,8 +92,8 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         
         return { success: true, url: publicUrl };
 
-    } catch (error: any) {
-        console.error("Avatar Upload Server Action Failed:", error);
-        return { success: false, error: `Upload failed: ${error.message}` };
+    } catch (e: any) {
+        console.error("Avatar Upload Server Action Failed:", e);
+        return { success: false, error: `Upload failed: ${e.message}` };
     }
 }
