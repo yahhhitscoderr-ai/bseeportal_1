@@ -3,9 +3,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { cookies } from 'next/headers';
 
 export async function updateAvatarAction({ userId, avatarUrl }: { userId: string, avatarUrl: string }) {
-    const supabase = createClient();
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
     const { error } = await supabase
         .from('profiles')
         .update({ avatar_url: avatarUrl })
@@ -21,7 +23,8 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
 }
 
 export async function uploadAvatarAction(formData: FormData): Promise<{success: boolean, error?: string, url?: string}> {
-    const supabase = createClient();
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
     const file = formData.get('avatar') as File;
     const userId = formData.get('userId') as string;
 
