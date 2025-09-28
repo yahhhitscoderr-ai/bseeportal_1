@@ -1,3 +1,4 @@
+
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -29,12 +30,11 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     }
 
     const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
-    const filePath = `${userId}/${fileName}`;
+    const fileName = `${userId}/${Date.now()}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file);
+        .upload(fileName, file);
 
     if (uploadError) {
         console.error("Error uploading avatar:", uploadError);
@@ -43,11 +43,23 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     
     const { data } = supabase.storage
       .from('avatars')
-      .getPublicUrl(filePath);
+      .getPublicUrl(fileName);
 
     if (!data.publicUrl) {
          return { success: false, error: "Could not get public URL for avatar." };
     }
+    
+    // Now, update the user's profile with the new URL
+    const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: data.publicUrl })
+        .eq('id', userId);
 
-    return await updateAvatarAction({ userId, avatarUrl: data.publicUrl });
+    if (updateError) {
+        console.error("Error updating profile with new avatar URL:", updateError);
+        return { success: false, error: "Avatar uploaded, but failed to update profile." };
+    }
+    
+    revalidatePath('/profile');
+    return { success: true, url: data.publicUrl };
 }
