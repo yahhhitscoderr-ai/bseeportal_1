@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { StudentId } from '@/lib/types';
+import { cookies } from 'next/headers';
 
 const studentIdSchema = z.object({
   studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
@@ -11,7 +12,8 @@ const studentIdSchema = z.object({
 });
 
 export async function createStudentIdAction(formData: FormData) {
-    const supabase = createClient();
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
 
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
@@ -42,7 +44,8 @@ export async function createStudentIdAction(formData: FormData) {
 }
 
 export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[], error?: string }> {
-    const supabase = createClient();
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
 
     const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
 
@@ -63,7 +66,8 @@ export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[],
 }
 
 export async function getAllUsersAction(): Promise<{ users?: any[], error?: string }> {
-    const supabase = createClient();
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
     const { data, error } = await supabase.from('profiles').select('*');
 
     if (error) {
