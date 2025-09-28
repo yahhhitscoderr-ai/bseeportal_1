@@ -3,56 +3,105 @@
 
 import { z } from 'zod';
 import { Role } from '@/lib/types';
-import { getAllMockStudentIds, getAllMockUsers, getMockUserByEmail } from '@/lib/data';
-import { User, StudentId } from '@/lib/types';
-
+import { createServerActionClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 
 const studentIdSchema = z.object({
   studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
   pin: z.string().min(4, { message: 'PIN must be at least 4 characters.' }),
+  role: z.custom<Role>((val) => typeof val === 'string' && val.length > 0, {
+      message: "Role is required."
+  })
 });
 
 export async function createStudentIdAction(formData: FormData) {
+    const supabase = createServerActionClient({ cookies });
+    
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
         pin: formData.get('pin'),
+        role: formData.get('role'),
     });
 
     if (!validatedFields.success) {
         const error = validatedFields.error.flatten().fieldErrors;
-        return { error: error.studentId?.[0] || error.pin?.[0] || "Invalid input." };
+        return { error: error.studentId?.[0] || error.pin?.[0] || error.role?.[0] || "Invalid input." };
     }
 
-    const { studentId } = validatedFields.data;
+    const { studentId, pin, role } = validatedFields.data;
 
-    // In a real app, this would save to a 'student_ids' table.
-    // For now, we'll just log it and simulate success.
-    console.log("Simulating creation of Student ID:", validatedFields.data);
-
+    const { error } = await supabase.from('student_ids').insert([
+        { student_id: studentId, pin, role, is_registered: false }
+    ]);
+    
+    if (error) {
+        if (error.code === '23505') { // Unique violation
+            return { error: `Student ID "${studentId}" already exists.` };
+        }
+        console.error("Supabase error creating student ID:", error);
+        return { error: "Failed to create student ID on the server." };
+    }
+    
+    revalidatePath('/admin/users');
     return { studentId };
 }
 
 
 // This action combines student IDs and user profiles for the admin view.
-export async function getCombinedUserAndStudentIdData(): Promise<{ data?: (StudentId & { user?: User })[], error?: string }> {
+export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[], error?: string }> {
+    const supabase = createServerActionClient({ cookies });
     try {
-        console.log("Fetching mock users and student IDs for admin panel.");
-        const studentIds = getAllMockStudentIds();
-        const users = getAllMockUsers();
+        const { data: studentIds, error: studentIdsError } = await supabase
+            .from('student_ids')
+            .select('*')
+            .order('student_id', { ascending: true });
 
-        const userMapByStudentId = new Map(users.map(u => [u.studentId, u]));
+        if (studentIdsError) throw studentIdsError;
+
+        const { data: profiles, error: profilesError } = await supabase
+            .from('profiles')
+            .select('id, name, email, avatar_url, role, student_id');
+        
+        if (profilesError) throw profilesError;
+
+        const profileMapByStudentId = new Map(profiles.map(p => [p.student_id, p]));
 
         const combinedData = studentIds.map(studentIdInfo => {
-            const user = userMapByStudentId.get(studentIdInfo.studentId);
+            const user = profileMapByStudentId.get(studentIdInfo.student_id);
             return {
-                ...studentIdInfo,
-                user: user
+                studentId: studentIdInfo.student_id, // map from db
+                pin: studentIdInfo.pin,
+                isRegistered: studentIdInfo.is_registered,
+                user: user ? {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    avatarUrl: user.avatar_url,
+                    role: user.role
+                } : undefined,
             }
         });
-
+        
         return { data: combinedData };
-    } catch(err) {
+    } catch(err: any) {
         console.error("Error in getCombinedUserAndStudentIdData:", err);
-        return { error: "Could not fetch user and student ID data." };
+        return { error: "Could not fetch user and student ID data from the database." };
     }
+}
+
+export async function updateUserRoleAction(userId: string, newRole: Role) {
+  const supabase = createServerActionClient({ cookies: cookies() });
+  const { error } = await supabase
+    .from('profiles')
+    .update({ role: newRole })
+    .eq('id', userId);
+
+  if (error) {
+    console.error('Error updating role:', error);
+    return { success: false, error: 'Failed to update role.' };
+  }
+
+  revalidatePath('/admin/users');
+  return { success: true };
 }

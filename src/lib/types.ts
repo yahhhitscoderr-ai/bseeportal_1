@@ -30,9 +30,8 @@ export interface StudentId {
   studentId: string;
   pin: string;
   isRegistered: boolean;
+  role: Role;
   userId?: string | null;
-  userName?: string | null;
-  // Role is not part of student_ids table
 }
 
 export type PostType = 'announcement' | 'assignment' | 'project' | 'reminder' | 'event';
@@ -91,4 +90,14 @@ export interface Profile {
   avatar_url?: string;
   enable_ai_filter?: boolean;
   student_id?: string; // This links back to the student_ids table.
+}
+
+// This represents the structure of your 'student_ids' table.
+export interface StudentIdTable {
+    student_id: string;
+    pin: string;
+    is_registered: boolean;
+    role: Role;
+    user_id?: string; // This is the foreign key to auth.users.id
+    created_at?: string;
 }

@@ -14,14 +14,14 @@ import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createStudentIdAction, getCombinedUserAndStudentIdData } from './actions';
+import { createStudentIdAction, getCombinedUserAndStudentIdData, updateUserRoleAction } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
 
-type CombinedData = StudentId & { user?: User };
+type CombinedData = StudentId & { user?: Partial<User> };
 
 const getInitials = (name: string | undefined | null) => {
     if (!name) return 'N/A';
@@ -37,15 +37,12 @@ export default function UserManagementPage() {
 
   const fetchInitialData = async () => {
     setLoadingData(true);
-
     const result = await getCombinedUserAndStudentIdData();
-
     if (result.error) {
       toast({ title: "Error fetching user data", description: result.error, variant: "destructive" });
     } else {
-        setCombinedData(result.data || []);
+        setCombinedData(result.data as CombinedData[] || []);
     }
-    
     setLoadingData(false);
   };
 
@@ -54,19 +51,15 @@ export default function UserManagementPage() {
   }, []);
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
-    // In a real app, this would be an API call to your backend
-    // to update the user's role in the database.
-    toast({ title: "Role Updated (Mock)", description: `User role for ${userId} changed to ${newRole}.` });
-    
-    // Refresh data to show the change (client-side mock)
-    setCombinedData(prevData => 
-        prevData.map(item => {
-            if (item.user && item.user.id === userId) {
-                return { ...item, user: { ...item.user, role: newRole } };
-            }
-            return item;
-        })
-    );
+      startTransition(async () => {
+        const result = await updateUserRoleAction(userId, newRole);
+        if (result.success) {
+            toast({ title: "Role Updated", description: `User role has been changed to ${newRole}.` });
+            fetchInitialData(); // Refetch data to show the change
+        } else {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        }
+    });
   };
 
   const handleCreateStudentId = async (formData: FormData) => {
@@ -76,8 +69,8 @@ export default function UserManagementPage() {
       if (result?.error) {
         toast({ title: "Error creating ID", description: result.error, variant: "destructive" });
       } else {
-        toast({ title: "Student ID Created (Mock)", description: `ID: ${formData.get('studentId')}` });
-        // In a real app, you would refetch the list of student IDs
+        toast({ title: "Student ID Created", description: `ID: ${formData.get('studentId')} has been added.` });
+        fetchInitialData(); // Refetch to show the new ID
       }
     });
   };
@@ -88,13 +81,13 @@ export default function UserManagementPage() {
         <CardHeader>
           <CardTitle>User Management</CardTitle>
           <CardDescription>
-            Create new student IDs and manage roles for all registered users. This is a mock view.
+            Create new student IDs and manage roles for all registered users.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form action={handleCreateStudentId} className="p-6 border rounded-lg bg-muted/50 mb-6">
-            <h3 className="text-lg font-medium mb-2">Create New Student ID</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <h3 className="text-lg font-medium mb-4">Create New Student ID</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
               <div className="space-y-1">
                 <Label htmlFor="studentId">Student ID</Label>
                 <Input id="studentId" name="studentId" placeholder="e.g., 2024-0007" required />
@@ -103,7 +96,22 @@ export default function UserManagementPage() {
                 <Label htmlFor="pin">PIN</Label>
                 <Input id="pin" name="pin" placeholder="e.g., 1234" required />
               </div>
-              <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+               <div className="space-y-1">
+                <Label htmlFor="role">Role</Label>
+                <Select name="role" required>
+                    <SelectTrigger id="role">
+                        <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {allRoles.filter(r => r !== 'admin').map(role => (
+                            <SelectItem key={role} value={role} className="capitalize">
+                                {role}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full" disabled={isPending}>
                 {isPending ? "Creating..." : "Create ID"}
               </Button>
             </div>
@@ -113,7 +121,7 @@ export default function UserManagementPage() {
             <Info className="h-4 w-4" />
             <AlertTitle>How Registration Works</AlertTitle>
             <AlertDescription>
-              First, create an available Student ID and PIN. Then, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the ID/PIN you provided. Once they register, they will appear as 'Registered' in the table below with their details.
+              First, create an available Student ID, PIN and Role. Then, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the ID/PIN you provided. Once they register, they will appear as 'Registered' in the table below with their details.
             </AlertDescription>
           </Alert>
               
@@ -133,7 +141,7 @@ export default function UserManagementPage() {
             </TableHeader>
             <TableBody>
               {loadingData ? (
-                Array.from({ length: 3 }).map((_, i) => (
+                Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
                     <TableCell><Skeleton className="h-6 w-32" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-16" /></TableCell>
@@ -184,8 +192,8 @@ export default function UserManagementPage() {
                        {item.user && item.isRegistered ? (
                           <Select
                             value={item.user.role}
-                            onValueChange={(value: Role) => handleRoleChange(item.user!.id, value)}
-                            disabled={item.user.role === 'admin'}
+                            onValueChange={(value: Role) => handleRoleChange(item.user!.id!, value)}
+                            disabled={item.user.role === 'admin' || isPending}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select a role" />

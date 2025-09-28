@@ -31,6 +31,7 @@ export default function RegisterPage() {
   const [showPin, setShowPin] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [isVaidating, setIsValidating] = useState(false);
+  const [validatedRole, setValidatedRole] = useState<Role | null>(null);
 
   // Step 2: Registration
   const [name, setName] = useState("");
@@ -50,7 +51,8 @@ export default function RegisterPage() {
     setValidationError("");
 
     const result = await validateStudentId({ studentId, pin });
-    if (result.success) {
+    if (result.success && result.role) {
+      setValidatedRole(result.role as Role);
       setStep(2);
     } else {
       setValidationError(result.message || "An unknown error occurred.");
@@ -63,7 +65,13 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    const result = await register(email, password, { name, studentId });
+    if (!validatedRole) {
+        setRegistrationError("Role could not be determined. Please restart registration.");
+        setIsRegistering(false);
+        return;
+    }
+
+    const result = await register(email, password, { name, studentId, role: validatedRole });
 
     if (result.error) {
         setRegistrationError(result.error);
@@ -175,3 +183,4 @@ export default function RegisterPage() {
     </div>
   );
 }
+

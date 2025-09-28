@@ -13,7 +13,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<{ success: boolean, error?: string }>;
   logout: () => Promise<void>;
-  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<{ success: boolean, error?: string }>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string, role: string }) => Promise<{ success: boolean, error?: string }>;
   updateUser: (updatedUser: User) => void;
 }
 
@@ -94,11 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.push('/');
     };
 
-    const register = async (email: string, password?: string, options?: { name: string, studentId: string }) => {
+    const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: string }) => {
         if (!password || !options) {
             return { success: false, error: 'Password and user details are required.' };
         }
-        const { name, studentId } = options;
+        const { name, studentId, role } = options;
 
         const { data, error } = await supabase.auth.signUp({
             email,
@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 data: {
                     name,
                     student_id: studentId,
-                    role: 'student', // Default role
+                    role,
                     bio: '',
                     avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name}`,
                     enable_ai_filter: false,
@@ -117,8 +117,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (error) return { success: false, error: error.message };
         if (!data.user) return { success: false, error: "Registration failed, please try again." };
+        
+        // After successful sign-up, update the student_ids table.
+        const { error: updateError } = await supabase
+            .from('student_ids')
+            .update({ is_registered: true, user_id: data.user.id })
+            .eq('student_id', studentId);
 
-        // The user profile is created via a trigger in Supabase, so onAuthStateChange will handle fetching it.
+        if (updateError) {
+            // This is a tricky situation. The user is created, but the student ID isn't marked.
+            // For a production app, you'd want more robust error handling here, maybe even delete the created user.
+            console.error("Failed to mark student ID as registered:", updateError);
+            return { success: false, error: "Registration succeeded, but failed to update student ID status." };
+        }
+
         return { success: true };
     };
   

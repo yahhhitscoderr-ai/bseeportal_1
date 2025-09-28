@@ -1,25 +1,33 @@
 
 "use server"
 
-import { getMockStudentId } from "@/lib/data";
+import { createServerActionClient } from "@supabase/auth-helpers-nextjs";
+import { cookies } from "next/headers";
+import { Role } from "@/lib/types";
 
 interface ValidationResult {
     success: boolean;
     message?: string;
+    role?: Role;
 }
 
 export async function validateStudentId(
     { studentId, pin }: { studentId: string, pin: string }
 ): Promise<ValidationResult> {
     
-    // In a real app, you'd fetch from your database.
-    const record = getMockStudentId(studentId);
+    const supabase = createServerActionClient({ cookies });
+
+    const { data: record, error } = await supabase
+        .from('student_ids')
+        .select('*')
+        .eq('student_id', studentId)
+        .single();
     
-    if (!record) {
+    if (error || !record) {
         return { success: false, message: 'Student ID not found. Please check your input.' };
     }
     
-    if (record.isRegistered) {
+    if (record.is_registered) {
         return { success: false, message: 'This Student ID has already been used to register.' };
     }
 
@@ -27,5 +35,5 @@ export async function validateStudentId(
         return { success: false, message: 'The PIN you entered is incorrect.' };
     }
 
-    return { success: true };
+    return { success: true, role: record.role };
 }
