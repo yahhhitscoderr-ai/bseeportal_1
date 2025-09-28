@@ -26,6 +26,12 @@ export async function createStudentIdAction(formData: FormData) {
                 get(name: string) {
                     return cookieStore.get(name)?.value
                 },
+                set(name: string, value: string, options) {
+                    cookieStore.set(name, value, options)
+                },
+                remove(name: string, options) {
+                    cookieStore.set(name, '', options)
+                }
             },
         }
     );
