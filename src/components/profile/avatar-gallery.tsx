@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   Dialog,
@@ -11,14 +11,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { PlaceHolderImages, ImagePlaceholder } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { updateAvatarAction, uploadAvatarAction } from "@/app/profile/actions";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle, Upload } from "lucide-react";
-import { Label } from "../ui/label";
 
 interface AvatarGalleryProps {
   isOpen: boolean;
@@ -31,8 +30,24 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
   const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || "");
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const baseAvatarImages = PlaceHolderImages.filter(img => img.id.startsWith("avatar-"));
+  const [avatarImages, setAvatarImages] = useState<ImagePlaceholder[]>(baseAvatarImages);
 
-  const avatarImages = PlaceHolderImages.filter(img => img.id.startsWith("avatar-"));
+  useEffect(() => {
+    if (isOpen && user?.avatarUrl && !baseAvatarImages.some(img => img.imageUrl === user.avatarUrl)) {
+        const currentUserAvatar: ImagePlaceholder = {
+            id: 'current-user-avatar',
+            description: 'Your current avatar',
+            imageUrl: user.avatarUrl,
+            imageHint: 'current avatar'
+        };
+        // Add user's custom avatar to the list if it's not a default one
+        if (!avatarImages.some(img => img.imageUrl === user.avatarUrl)) {
+           setAvatarImages([currentUserAvatar, ...baseAvatarImages]);
+        }
+    }
+  }, [isOpen, user?.avatarUrl]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -51,6 +66,16 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
                     title: "Avatar Uploaded",
                     description: "Your new avatar has been saved.",
                 });
+
+                const newAvatar: ImagePlaceholder = {
+                    id: `uploaded-${Date.now()}`,
+                    description: 'Uploaded Avatar',
+                    imageUrl: result.url,
+                    imageHint: 'uploaded avatar'
+                };
+                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar')]);
+                setSelectedAvatar(result.url);
+
                 onOpenChange(false);
             } else {
                 toast({
