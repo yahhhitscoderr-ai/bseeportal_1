@@ -103,7 +103,7 @@ export default function UserManagementPage() {
                         <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
                     <SelectContent>
-                        {allRoles.filter(r => r !== 'admin').map(role => (
+                        {allRoles.map(role => (
                             <SelectItem key={role} value={role} className="capitalize">
                                 {role}
                             </SelectItem>
