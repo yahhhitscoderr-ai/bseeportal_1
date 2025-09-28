@@ -8,7 +8,6 @@ import ThirdPartyEmailPassword, {
   Google,
 } from "supertokens-auth-react/recipe/thirdpartyemailpassword";
 import Session from "supertokens-auth-react/recipe/session";
-import { redirectToAuth } from "supertokens-auth-react/recipe/thirdpartyemailpassword";
 import { useRouter } from "next/navigation";
 
 // We need to initilaise SuperTokens only on the client side

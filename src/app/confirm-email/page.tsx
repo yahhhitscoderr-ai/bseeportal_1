@@ -41,7 +41,7 @@ export default function ConfirmEmailPage() {
           </div>
           <CardTitle className="mt-4 text-2xl font-headline">Check your inbox</CardTitle>
           <CardDescription>
-            If you signed up with an email and password, we&apos;ve sent a confirmation link to your email address. Please
+            If you signed up with an email and password, we've sent a confirmation link to your email address. Please
             click the link to activate your account.
           </CardDescription>
         </CardHeader>
@@ -49,7 +49,7 @@ export default function ConfirmEmailPage() {
           <div className="flex items-center p-3 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-800">
             <MailWarning className="h-5 w-5 mr-3" />
             <p className="text-sm">
-              If you don&apos;t see the email, please check your spam folder.
+              If you don't see the email, please check your spam folder.
             </p>
           </div>
 
