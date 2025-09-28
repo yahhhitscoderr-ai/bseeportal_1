@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from './types';
 import { useRouter, usePathname } from 'next/navigation';
-import { ThirdPartyEmailPasswordAuth } from 'supertokens-auth-react/recipe/thirdpartyemailpassword';
+import ThirdPartyEmailPassword from 'supertokens-auth-react/recipe/thirdpartyemailpassword';
 import Session from 'supertokens-auth-react/recipe/session';
 import { User as SuperTokensUser } from "supertokens-auth-react/lib/build/recipe/thirdpartyemailpassword";
 import { getMockUserByEmail, users as mockUsers } from './data';
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (await Session.doesSessionExist()) {
         try {
             setLoading(true);
-            const supertokensUser = await ThirdPartyEmailPasswordAuth.getUser();
+            const supertokensUser = await ThirdPartyEmailPassword.getUser();
             if(supertokensUser){
                 const profile = await getProfileFromDb(supertokensUser);
                 if (profile) {
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, error: "Password is required" };
     }
     try {
-      const response = await ThirdPartyEmailPasswordAuth.emailPasswordSignIn({
+      const response = await ThirdPartyEmailPassword.emailPasswordSignIn({
         formFields: [{ id: "email", value: email }, { id: "password", value: password }]
       });
       if (response.status === "OK") {
@@ -124,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { name, studentId } = options;
     try {
-        const response = await ThirdPartyEmailPasswordAuth.emailPasswordSignUp({
+        const response = await ThirdPartyEmailPassword.emailPasswordSignUp({
             formFields: [
                 { id: "email", value: email },
                 { id: "password", value: password }
