@@ -36,14 +36,16 @@ export default function LoginPage() {
   
   const handleCreateProfile = async () => {
     if (!createProfileForExistingUser) return;
+    setLoading(true);
     const result = await createProfileForExistingUser();
     if (result?.error) {
       setError(result.error);
     } else {
        setError("");
-       // Re-run login
+       // Re-run login to complete the process
        await handleLogin(new Event('submit') as any);
     }
+    setLoading(false);
   }
 
 
@@ -53,7 +55,7 @@ export default function LoginPage() {
     setShowCreateProfile(false)
     const result = await login(email, password)
     
-    if (result.error) {
+    if (!result.success) {
        if (result.error === "Invalid login credentials") {
          setError("Invalid email or password. Please try again.")
       } else if (result.error === 'Email not confirmed') {
@@ -63,7 +65,7 @@ export default function LoginPage() {
         setShowCreateProfile(true);
       }
       else {
-        setError(result.error)
+        setError(result.error || 'An unknown error occurred.')
       }
     } else {
       // The redirect to /dashboard will happen in the useEffect
@@ -99,7 +101,7 @@ export default function LoginPage() {
                    </Button>
                 )}
                  {showCreateProfile && (
-                  <Button variant="link" onClick={handleCreateProfile} className="p-0 h-auto ml-1">
+                  <Button variant="link" onClick={handleCreateProfile} className="p-0 h-auto ml-1" disabled={loading}>
                     Click here to create it.
                   </Button>
                 )}

@@ -47,7 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleAuthStateChange = async (session: any) => {
     if (session?.user) {
         const profile = await getUserProfile(session.user.id);
-
         if (profile) {
             const appUser: User = {
                 id: profile.id,
@@ -60,31 +59,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 studentId: profile.student_id
             };
             setUser(appUser);
-            if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
-                router.replace('/dashboard');
-            }
         } else {
-             const errorMessage = `Profile not found`;
-             console.error(`${errorMessage} for user ${session.user.id}.`);
-             // Don't sign out here, let the login function handle it.
-             throw new Error(errorMessage);
+             // If profile is not found on initial load, do nothing.
+             // The login function will handle the "Profile not found" case specifically.
+             // This prevents logging out a user who might be in the process of creating their profile.
+             console.log(`Profile not found for user ${session.user.id} on initial auth state change. This is expected if the user is new.`);
         }
     } else {
         setUser(null);
-        if (pathname !== '/' && pathname !== '/register' && !pathname.startsWith('/confirm-email') && !pathname.startsWith('/admin')) {
-            router.replace('/');
-        }
     }
   }
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
-        try {
-            await handleAuthStateChange(session);
-        } catch (error: any) {
-            // This will catch the "Profile not found" error on initial load, but we'll let the login page handle it.
-        }
+        await handleAuthStateChange(session);
         setLoading(false);
     });
 
@@ -119,8 +108,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { success: false, error: error.message };
         }
         
-        await handleAuthStateChange(data.session);
-        return { success: true };
+        if (data.user) {
+            const profile = await getUserProfile(data.user.id);
+            if(profile) {
+                const appUser: User = {
+                    id: profile.id,
+                    name: profile.name || '',
+                    email: profile.email || '',
+                    avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${profile.name}`,
+                    role: profile.role || 'representative',
+                    bio: profile.bio || '',
+                    settings: { enableAiFilter: profile.enable_ai_filter || false },
+                    studentId: profile.student_id
+                };
+                setUser(appUser);
+                return { success: true };
+            } else {
+                return { success: false, error: 'Profile not found' };
+            }
+        }
+        
+        return { success: false, error: 'An unknown error occurred during login.' };
     } catch (error: any) {
         return { success: false, error: error.message };
     } finally {
