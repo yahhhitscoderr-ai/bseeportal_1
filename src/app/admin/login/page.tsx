@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -30,7 +29,6 @@ export default function AdminLoginPage() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const supabase = createClientComponentClient();
@@ -40,54 +38,56 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    if (adminId !== ADMIN_ID || pin !== ADMIN_PIN) {
-        setError("Invalid Admin ID or PIN.");
-        setLoading(false);
-        return;
-    }
+    // Step 1: Check if the hardcoded bootstrap credentials are used.
+    if (adminId === ADMIN_ID && pin === ADMIN_PIN) {
+        // Step 2: Check if any admin user already exists in the database.
+        const { data: adminUsers, error: queryError } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('role', 'admin');
 
-    // Since we know the ID/PIN is correct, we now need to log in the actual admin user.
-    // This requires a pre-existing admin user in Supabase.
-    // We'll fetch the admin's email from the profiles table.
-    try {
-        const { data: adminProfile, error: profileError } = await supabase
+        if (queryError) {
+            setError("Database error. Could not verify admin status.");
+            setLoading(false);
+            return;
+        }
+
+        // If no admin exists, redirect to the special admin registration page.
+        if (adminUsers.length === 0) {
+            toast({
+                title: "First-time Admin Setup",
+                description: "No admin account found. Redirecting to admin registration."
+            });
+            // Use a simple token for one-time verification
+            const verificationToken = btoa(`${ADMIN_ID}:${ADMIN_PIN}`);
+            router.push(`/admin/register?verification=${verificationToken}`);
+            return;
+        }
+
+        // If admins exist, proceed to the normal login flow.
+        // Find the first admin's email to pre-fill the main login form.
+        const { data: adminProfile } = await supabase
             .from('profiles')
             .select('email')
             .eq('role', 'admin')
             .limit(1)
             .single();
-        
-        if (profileError || !adminProfile) {
-            setError("Admin user not found in the database. Please ensure an admin account is registered.");
-            setLoading(false);
-            return;
+
+        if (adminProfile) {
+            toast({
+                title: "Admin Verification Successful",
+                description: "Please log in with your registered admin credentials to continue."
+            });
+            router.push(`/?email=${encodeURIComponent(adminProfile.email)}`);
+        } else {
+             setError("Could not find a registered admin's email.");
         }
-
-        // NOTE: This flow assumes you know the admin's password or are using a different
-        // login method in a real-world scenario. For this implementation, we'll
-        // redirect to the main login, assuming the user will log in as admin there.
-        // A more robust solution might involve a dedicated admin password.
-
-        // For simplicity, we are redirecting to the main page to login.
-        // The admin layout will then protect the /admin route.
-        toast({
-            title: "Admin Verification Successful",
-            description: "Please log in with your admin account credentials to continue."
-        });
-        router.push(`/?email=${encodeURIComponent(adminProfile.email)}`);
-
-    } catch (err) {
-        setError("An unexpected error occurred while trying to verify the admin.");
-        setLoading(false);
+        
+    } else {
+      setError("Invalid Admin ID or PIN.");
     }
+    setLoading(false);
   };
-
-  const handleDirectLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // A simplified direct login for demonstration if the above flow is too complex
-    // This requires an admin email and password to be entered.
-    // This function is not used in the form onSubmit to match the requested flow.
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">

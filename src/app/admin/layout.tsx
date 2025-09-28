@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useEffect } from 'react'
@@ -13,15 +14,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname()
 
   const isLoginPage = pathname === '/admin/login';
+  const isAdminRegisterPage = pathname === '/admin/register';
 
   useEffect(() => {
-    if (!loading && !isLoginPage && user && user.role !== 'admin') {
+    if (!loading && !isLoginPage && !isAdminRegisterPage && user && user.role !== 'admin') {
       router.push('/dashboard')
     }
-  }, [user, loading, router, isLoginPage])
+  }, [user, loading, router, isLoginPage, isAdminRegisterPage])
 
-  // Allow access to the login page without being an authenticated admin
-  if (isLoginPage) {
+  // Allow access to login and the special admin registration page without being an authenticated admin
+  if (isLoginPage || isAdminRegisterPage) {
     return <>{children}</>;
   }
 
@@ -35,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <AlertTitle>Access Denied</AlertTitle>
                     <AlertDescription>
                         You do not have permission to view this page.
-                    </AlertDescription>
+                    </Description>
                 </Alert>
             </div>
         </AppShell>
