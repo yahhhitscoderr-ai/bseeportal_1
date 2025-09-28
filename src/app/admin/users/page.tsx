@@ -23,24 +23,44 @@ const getInitials = (name: string) => {
 };
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>([]);
   const [studentIds, setStudentIds] = useState<StudentId[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadingStudentIds, setLoadingStudentIds] = useState(true);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
   const fetchInitialData = async () => {
         setLoadingStudentIds(true);
+        setLoadingUsers(true);
         const result = await getStudentIdsAction();
 
         if(result.error) {
             console.error('Error fetching student IDs:', result.error);
             toast({ title: "Error", description: result.error, variant: "destructive" });
         } else {
-            setStudentIds(result.studentIds || []);
+            const fetchedStudentIds = result.studentIds || [];
+            setStudentIds(fetchedStudentIds);
+            
+            // Filter users to show only those who have registered via student ID
+            const registeredStudentIds = new Set(
+                fetchedStudentIds.filter(id => id.isRegistered).map(id => id.studentId)
+            );
+
+            // This is a temporary solution for mapping. In a real app, user data would be in the database.
+            // For now, we find a user from the static list if their name matches a registered user's name from the student_ids table.
+            const registeredUsers = initialUsers.filter(u => {
+              // The admin user is a special case.
+              if (u.role === 'admin') return true;
+              
+              // Find if there is a student id record that has been registered with this user's name
+              return fetchedStudentIds.some(sid => sid.isRegistered && sid.user_name === u.name);
+            });
+            
+            setUsers(registeredUsers);
         }
         setLoadingStudentIds(false);
+        setLoadingUsers(false);
   }
 
   useEffect(() => {
