@@ -64,21 +64,8 @@ function AdminRegisterPageContents() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    // Step 1: Create the Student ID entry for the admin
-    const formData = new FormData();
-    formData.append('studentId', ADMIN_ID);
-    formData.append('pin', ADMIN_PIN);
-    formData.append('role', 'admin');
-
-    const createIdResult = await createStudentIdAction(formData);
-    // We can ignore 'already exists' error, as we might be re-running this.
-    if (createIdResult?.error && !createIdResult.error.includes('already exists')) {
-        setRegistrationError(`Failed to create admin ID entry: ${createIdResult.error}`);
-        setIsRegistering(false);
-        return;
-    }
-
-    // Step 2: Register the user with Supabase
+    // The ADMIN-001 / 001-ABC record should already exist in the database manually.
+    // We will now skip trying to create it and just register the user.
     const result = await register(email, password, { name, studentId: ADMIN_ID, role: 'admin' });
 
     if (result.error) {
