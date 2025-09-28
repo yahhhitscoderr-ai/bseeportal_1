@@ -6,35 +6,27 @@ import { Role } from '@/lib/types';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-
-const studentIdSchema = z.object({
-  studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
-  pin: z.string().min(4, { message: 'PIN must be at least 4 characters.' }),
-  role: z.custom<Role>((val) => typeof val === 'string' && val.length > 0, {
-      message: "Role is required."
-  })
-});
+import { createClient } from '@supabase/supabase-js';
 
 export async function createStudentIdAction(formData: FormData) {
-    const cookieStore = cookies();
-    // Use service role key to bypass RLS for admin actions.
-    const supabase = createServerClient(
+    const supabaseAdmin = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!, 
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
         {
-            cookies: {
-                get(name: string) {
-                    return cookieStore.get(name)?.value
-                },
-                set(name: string, value: string, options) {
-                    cookieStore.set(name, value, options)
-                },
-                remove(name: string, options) {
-                    cookieStore.set(name, '', options)
-                }
-            },
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false
+            }
         }
     );
+
+    const studentIdSchema = z.object({
+      studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
+      pin: z.string().min(4, { message: 'PIN must be at least 4 characters.' }),
+      role: z.custom<Role>((val) => typeof val === 'string' && val.length > 0, {
+          message: "Role is required."
+      })
+    });
     
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
@@ -49,7 +41,7 @@ export async function createStudentIdAction(formData: FormData) {
 
     const { studentId, pin, role } = validatedFields.data;
 
-    const { error } = await supabase.from('student_ids').insert([
+    const { error } = await supabaseAdmin.from('student_ids').insert([
         { student_id: studentId, pin, role, is_registered: false }
     ]);
     
@@ -121,20 +113,18 @@ export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[],
 }
 
 export async function updateUserRoleAction(userId: string, newRole: Role) {
-  const cookieStore = cookies();
-  // Use service role for updating roles as well to ensure permissions.
-  const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-          cookies: {
-              get(name: string) {
-                  return cookieStore.get(name)?.value
-              },
-          },
-      }
+  const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
   );
-  const { error } = await supabase
+
+  const { error } = await supabaseAdmin
     .from('profiles')
     .update({ role: newRole })
     .eq('id', userId);

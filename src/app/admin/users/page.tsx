@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 type CombinedData = { 
   studentId: string;
@@ -34,6 +35,7 @@ const getInitials = (name: string | undefined | null) => {
 };
 
 export default function UserManagementPage() {
+  const { user: adminUser } = useAuth();
   const [combinedData, setCombinedData] = useState<CombinedData[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const { toast } = useToast();
@@ -80,7 +82,7 @@ export default function UserManagementPage() {
             <Info className="h-4 w-4" />
             <AlertTitle>How Registration Works</AlertTitle>
             <AlertDescription>
-              A student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using an available ID/PIN. Once they register, they will appear as 'Registered' in the table below with their details. You can add more IDs using a SQL script in the Supabase dashboard.
+              To add new users, you must first create available Student IDs by running a SQL script in your Supabase dashboard. Once IDs are created, a student can go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using an available ID/PIN. They will then appear as 'Registered' in the table below.
             </AlertDescription>
           </Alert>
               
@@ -148,11 +150,11 @@ export default function UserManagementPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                       {item.user && item.isRegistered && item.role !== 'admin' ? (
+                       {item.user && item.isRegistered ? (
                           <Select
                             value={item.user.role}
                             onValueChange={(value: Role) => handleRoleChange(item.user!.id!, value)}
-                            disabled={isPending}
+                            disabled={isPending || item.user.id === adminUser?.id}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select a role" />
