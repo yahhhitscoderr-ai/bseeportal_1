@@ -186,7 +186,7 @@ export default function UserManagementPage() {
                     <TableCell className="font-mono">{user.studentId}</TableCell>
                     <TableCell className="font-mono">{user.pin}</TableCell>
                     <TableCell>
-                      <Badge variant={user.isRegistered ? "secondary" : "default"}>
+                      <Badge variant={user.isRegistered ? "secondary" : "outline"}>
                         {user.isRegistered ? 'Registered' : 'Available'}
                       </Badge>
                     </TableCell>
