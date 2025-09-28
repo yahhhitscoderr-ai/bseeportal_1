@@ -2,13 +2,13 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from './types';
-import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendEmailVerification, updateProfile, AuthError, NextOrObserver, User as FirebaseUser } from 'firebase/auth';
-import { app } from './firebase/client'; // Import the Firebase app instance
+import { User, Profile } from './types';
+import { useRouter, usePathname } from 'next/navigation';
+import { createClient } from './supabase/client';
+import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
 
 interface RegistrationResult {
-    user: User | null;
+    user: SupabaseUser | null;
     error?: string;
 }
 
@@ -22,10 +22,9 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, name: string, password?: string) => Promise<RegistrationResult>;
+  register: (email: string, password?: string, options?: { name: string }) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
-  resendVerification: () => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,7 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const auth = getAuth(app);
+  const pathname = usePathname();
+  const supabase = createClient();
   
   const setUser = (user: User | null) => {
     setUserState(user);
@@ -45,51 +45,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-
   useEffect(() => {
-    const handleAuthChange: NextOrObserver<FirebaseUser> = (firebaseUser) => {
-        if (firebaseUser) {
-            if (firebaseUser.emailVerified) {
-                const userProfile: User = {
-                    id: firebaseUser.uid,
-                    name: firebaseUser.displayName || 'New User',
-                    email: firebaseUser.email || '',
-                    avatarUrl: firebaseUser.photoURL || 'https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc1ODkwMDczMHww&ixlib=rb-4.1.0&q=80&w=1080',
-                    role: user?.role || 'representative', // Preserve role on re-auth
-                    bio: user?.bio || '',
-                    settings: user?.settings || { enableAiFilter: false },
-                };
-                setUser(userProfile);
-            } else {
-                // User exists but email is not verified, keep them logged out from app state
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+        setLoading(true);
+        if (session?.user) {
+            const { data: profile, error } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+
+            if (error) {
+                console.error("Error fetching profile:", error);
                 setUser(null);
+            } else if (profile) {
+                const appUser: User = {
+                    id: profile.id,
+                    name: profile.name || '',
+                    email: profile.email || '',
+                    avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${profile.name}`,
+                    role: profile.role || 'representative',
+                    bio: profile.bio || '',
+                    settings: { enableAiFilter: profile.enable_ai_filter || false },
+                    studentId: profile.student_id
+                };
+                setUser(appUser);
+                if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
+                    router.replace('/dashboard');
+                }
             }
         } else {
             setUser(null);
+            if (pathname !== '/' && pathname !== '/register' && !pathname.startsWith('/confirm-email') && !pathname.startsWith('/admin')) {
+                router.replace('/');
+            }
         }
         setLoading(false);
-    };
+    });
 
-    const unsubscribe = onAuthStateChanged(auth, handleAuthChange);
-
+    // Also try to load from local storage on initial mount
     try {
         const storedUser = localStorage.getItem('campus-connect-user');
         if (storedUser) {
-            const parsedUser = JSON.parse(storedUser);
-            // Quick check to see if the user object in storage is still valid
-            if (auth.currentUser && auth.currentUser.uid === parsedUser.id && auth.currentUser.emailVerified) {
-                 setUserState(parsedUser);
-            }
+            setUserState(JSON.parse(storedUser));
         }
-    } catch (error) {
-        console.error("Could not parse user from localStorage", error);
-        localStorage.removeItem('campus-connect-user');
+    } catch (e) {
+        console.error("Failed to parse user from local storage", e);
     } finally {
         setLoading(false);
     }
-    
-    return () => unsubscribe();
-  }, [auth]);
+
+    return () => {
+        subscription.unsubscribe();
+    };
+  }, []);
+
 
   const login = async (email: string, password?: string): Promise<LoginResult> => {
     setLoading(true);
@@ -97,75 +107,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
         return { success: false, error: 'Password is required' };
     }
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      if (!userCredential.user.emailVerified) {
-        await signOut(auth);
-        return { success: false, error: "auth/email-not-verified" };
-      }
-      return { success: true };
-    } catch (error) {
-      console.error("Firebase login error:", error);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    
+    if (error) {
       setLoading(false);
-      const authError = error as AuthError;
-      return { success: false, error: authError.code || 'auth/generic-error' };
+      console.error("Supabase login error:", error.message);
+      return { success: false, error: error.message };
     }
+    // Auth state change will handle setting user and redirecting
+    return { success: true };
   };
 
   const logout = async () => {
-    await signOut(auth);
+    await supabase.auth.signOut();
     setUser(null);
     router.push('/');
   };
 
-  const register = async (email: string, name: string, password?: string): Promise<RegistrationResult> => {
+  const register = async (email: string, password?: string, options?: { name: string }): Promise<RegistrationResult> => {
     if (!password) return { user: null, error: 'Password is required.' };
     
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(userCredential.user, { displayName: name });
-      await sendEmailVerification(userCredential.user);
-      
-      const newUser: User = {
-          id: userCredential.user.uid,
-          name: name,
-          email: email,
-          avatarUrl: 'https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc1ODkwMDczMHww&ixlib=rb-4.1.0&q=80&w=1080',
-          role: 'representative',
-          bio: '',
-          settings: { enableAiFilter: false },
-      };
-
-      await signOut(auth); // Sign out immediately, user must verify email before logging in.
-      return { user: newUser };
-    } catch (error) {
-        console.error("Error during sign up:", error);
-        const authError = error as AuthError;
-        return { user: null, error: authError.code || 'auth/generic-error' };
-    }
-  };
-  
-  const updateUser = (updatedUser: User) => {
-    setUser(updatedUser);
-  };
-  
-  const resendVerification = async (): Promise<{ success: boolean; error?: string }> => {
-    const firebaseUser = auth.currentUser;
-    if (firebaseUser) {
-        try {
-            await sendEmailVerification(firebaseUser);
-            return { success: true };
-        } catch (error) {
-            console.error("Error resending verification email:", error);
-            const authError = error as AuthError;
-            return { success: false, error: authError.message };
+    const credentials: SignUpWithPasswordCredentials = {
+      email,
+      password,
+      options: {
+        data: {
+          name: options?.name,
+          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${options?.name}`
         }
+      }
+    };
+
+    const { data, error } = await supabase.auth.signUp(credentials);
+
+    if (error) {
+        console.error("Error during sign up:", error);
+        return { user: null, error: error.message };
     }
-    return { success: false, error: "No user is currently signed in to resend verification." };
+
+    return { user: data.user };
+  };
+  
+  const updateUser = async (updatedUser: User) => {
+    setUser(updatedUser);
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({
+        name: updatedUser.name,
+        bio: updatedUser.bio,
+        enable_ai_filter: updatedUser.settings.enableAiFilter,
+      })
+      .eq('id', updatedUser.id)
+    
+    if(error) {
+        console.error("Failed to update user profile in DB", error);
+        // Optionally revert state
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, register, updateUser, setUser, resendVerification }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, register, updateUser, setUser }}>
       {children}
     </AuthContext.Provider>
   );
