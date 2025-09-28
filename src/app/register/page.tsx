@@ -73,8 +73,8 @@ export default function RegisterPage() {
         }
       setIsRegistering(false);
     } else if (result.user) {
-        // Mark the student ID as registered in the background
-        await markStudentIdAsRegistered(studentId, result.user.id, name);
+        // Explicitly create the profile and mark the student ID as registered.
+        await markStudentIdAsRegistered(studentId, result.user.id, name, result.user.email!);
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     } else {
         // This case handles when signup is successful but user object is null

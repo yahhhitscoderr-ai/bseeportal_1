@@ -2,6 +2,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 
 interface ValidationResult {
     success: boolean;
@@ -11,7 +12,7 @@ interface ValidationResult {
 export async function validateStudentId(
     { studentId, pin }: { studentId: string, pin: string }
 ): Promise<ValidationResult> {
-    const supabase = createClient();
+    const supabase = createClient(cookies());
 
     const { data, error } = await supabase
         .from('student_ids')
@@ -34,10 +35,29 @@ export async function validateStudentId(
     return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string) {
-    const supabase = createClient();
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string) {
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
+
+    // 1. Create the user profile
+    const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+            id: userId,
+            email,
+            name,
+            avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${name}`,
+            role: 'representative',
+            student_id: studentId
+        });
+
+    if (profileError) {
+         console.error("Error creating profile during registration:", profileError);
+         // This is a critical error, might want to handle it more gracefully
+         return;
+    }
     
-    // Update the student_ids table
+    // 2. Update the student_ids table
     const { error: studentIdError } = await supabase
         .from('student_ids')
         .update({ is_registered: true, user_id: userId, user_name: name })
@@ -46,15 +66,5 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
     if (studentIdError) {
         console.error("Error marking student ID as registered:", studentIdError);
         // This is a non-critical error for the user flow, but should be logged for debugging.
-    }
-
-    // Update the profiles table with the student_id
-    const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ student_id: studentId })
-        .eq('id', userId);
-
-    if (profileError) {
-        console.error("Error updating profile with student ID:", profileError);
     }
 }
