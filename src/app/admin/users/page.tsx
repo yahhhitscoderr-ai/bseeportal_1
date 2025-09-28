@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { allRoles, users as mockUsers, studentIds as mockStudentIds } from "@/lib/data";
+import { allRoles, users as mockUsers } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,11 +90,53 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
 }
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>(mockUsers);
-  const [studentIds, setStudentIds] = useState<StudentId[]>(mockStudentIds);
-  const [loading, setLoading] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [studentIds, setStudentIds] = useState<StudentId[]>([]);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const { supabase } = useAuth();
+
+  useEffect(() => {
+    async function fetchInitialData() {
+        if (!supabase) return;
+        setLoading(true);
+
+        const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
+        if (usersError) {
+            console.error('Error fetching users:', usersError);
+            toast({ title: "Error", description: "Could not fetch users.", variant: "destructive" });
+        } else {
+            const mappedUsers: User[] = usersData.map(u => ({
+                id: u.id,
+                name: u.full_name,
+                email: u.email,
+                avatarUrl: u.avatar_url,
+                role: u.role,
+                bio: u.bio || '',
+                settings: { enableAiFilter: u.enable_ai_filter || false },
+            }));
+            setUsers(mappedUsers);
+        }
+
+        const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
+        if(studentIdsError) {
+            console.error('Error fetching student IDs:', studentIdsError);
+            toast({ title: "Error", description: "Could not fetch student IDs. You may need to enable Row Level Security (RLS) for the 'student_ids' table.", variant: "destructive", duration: 10000 });
+        } else {
+            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
+                studentId: id.student_id,
+                pin: id.pin,
+                isRegistered: id.is_registered
+            }));
+            setStudentIds(mappedStudentIds);
+        }
+
+        setLoading(false);
+    }
+
+    fetchInitialData();
+  }, [supabase, toast]);
+
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
     if(!supabase) return;
@@ -143,17 +185,27 @@ export default function UserManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {studentIds.map(id => (
-                <TableRow key={id.studentId}>
-                  <TableCell className="font-mono">{id.studentId}</TableCell>
-                  <TableCell className="font-mono tracking-widest">****</TableCell>
-                  <TableCell>
-                    <Badge variant={id.isRegistered ? "secondary" : "default"}>
-                      {id.isRegistered ? "Registered" : "Available"}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {loading ? (
+                 Array.from({length: 3}).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell><Skeleton className="h-6 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-16" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                    </TableRow>
+                 ))
+              ) : (
+                studentIds.map(id => (
+                    <TableRow key={id.studentId}>
+                    <TableCell className="font-mono">{id.studentId}</TableCell>
+                    <TableCell className="font-mono tracking-widest">****</TableCell>
+                    <TableCell>
+                        <Badge variant={id.isRegistered ? "secondary" : "default"}>
+                        {id.isRegistered ? "Registered" : "Available"}
+                        </Badge>
+                    </TableCell>
+                    </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
