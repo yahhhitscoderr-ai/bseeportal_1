@@ -144,6 +144,7 @@ export function ProfileLayout({ user }: { user: User }) {
             const formData = new FormData();
             formData.append('file', file);
             formData.append('upload_preset', uploadPreset);
+            formData.append('public_id', `avatars/${user.id}`);
 
             try {
                 const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
@@ -190,8 +191,10 @@ export function ProfileLayout({ user }: { user: User }) {
     return (
         <>
         <div className="space-y-6">
-            <Card className="overflow-hidden">
-                <div className="h-20 bg-gradient-to-r from-primary to-accent" />
+            <Card>
+                <CardHeader className="p-0">
+                    <div className="h-20 bg-gradient-to-r from-primary to-accent" />
+                </CardHeader>
                 <CardContent className="p-6">
                     <div className="flex items-center gap-4">
                          <div className="relative -mt-16">
