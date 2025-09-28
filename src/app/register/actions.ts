@@ -46,7 +46,6 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
         .from('profiles')
         .insert({
             id: userId,
-            email,
             name,
             avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
             role: 'student', // Default role for all new registrations
@@ -75,3 +74,4 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
 
     return { success: true };
 }
+
