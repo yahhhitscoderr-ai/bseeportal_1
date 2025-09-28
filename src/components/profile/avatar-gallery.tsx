@@ -14,7 +14,7 @@ import {
 import { PlaceHolderImages, ImagePlaceholder } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { updateAvatarAction, uploadAvatarAction } from "@/app/profile/actions";
+import { uploadAvatarAction, updateAvatarAction } from "@/app/profile/actions";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle, Upload } from "lucide-react";
@@ -28,7 +28,8 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
   const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || "");
-  const [isPending, startTransition] = useTransition();
+  const [isUploading, startUploadTransition] = useTransition();
+  const [isSaving, startSaveTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const baseAvatarImages = PlaceHolderImages.filter(img => img.id.startsWith("avatar-"));
@@ -42,8 +43,9 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
             imageUrl: user.avatarUrl,
             imageHint: 'current avatar'
         };
+        // Avoid adding duplicates
         if (!avatarImages.some(img => img.imageUrl === user.avatarUrl)) {
-           setAvatarImages([currentUserAvatar, ...baseAvatarImages]);
+           setAvatarImages(prev => [currentUserAvatar, ...prev.filter(p => !p.id.startsWith('uploaded-'))]);
         }
     } else if (isOpen) {
        setAvatarImages(baseAvatarImages);
@@ -51,13 +53,15 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
     }
   }, [isOpen, user?.avatarUrl]);
 
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && user) {
-        startTransition(async () => {
+        startUploadTransition(async () => {
             const formData = new FormData();
             formData.append('avatar', file);
             formData.append('userId', user.id);
+            
             const result = await uploadAvatarAction(formData);
 
              if (result.success && result.url) {
@@ -66,7 +70,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
                 }
                 toast({
                     title: "Avatar Uploaded",
-                    description: "Your new avatar has been saved.",
+                    description: "Your new avatar has been saved and applied.",
                 });
 
                 const newAvatar: ImagePlaceholder = {
@@ -75,10 +79,9 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
                     imageUrl: result.url,
                     imageHint: 'uploaded avatar'
                 };
-                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar' && img.id.startsWith('avatar-'))]);
+                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar' && !img.id.startsWith('uploaded-'))]);
                 setSelectedAvatar(result.url);
-
-                onOpenChange(false);
+                onOpenChange(false); // Close dialog on successful upload
             } else {
                 toast({
                     title: "Upload Failed",
@@ -96,7 +99,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
       return;
     }
 
-    startTransition(async () => {
+    startSaveTransition(async () => {
       const result = await updateAvatarAction({ userId: user.id, avatarUrl: selectedAvatar });
       if (result.success) {
         if(user) {
@@ -109,13 +112,15 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
         onOpenChange(false);
       } else {
         toast({
-          title: "Error",
+          title: "Error Updating Avatar",
           description: result.error,
           variant: "destructive",
         });
       }
     });
   };
+
+  const isPending = isUploading || isSaving;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -130,7 +135,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
         <div className="border-t pt-4">
              <Button onClick={() => fileInputRef.current?.click()} disabled={isPending}>
                 <Upload className="mr-2 h-4 w-4" />
-                {isPending ? 'Uploading...' : 'Upload Photo'}
+                {isUploading ? 'Uploading...' : 'Upload Photo'}
             </Button>
             <input
                 type="file"
@@ -146,7 +151,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
             <div
               key={image.id}
               className="relative cursor-pointer group"
-              onClick={() => setSelectedAvatar(image.imageUrl)}
+              onClick={() => !isPending && setSelectedAvatar(image.imageUrl)}
             >
               <Image
                 src={image.imageUrl}
@@ -169,9 +174,9 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
           ))}
         </div>
         <DialogFooter>
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isPending}>Cancel</Button>
             <Button onClick={handleSaveAvatar} disabled={isPending || selectedAvatar === user?.avatarUrl}>
-                {isPending ? "Saving..." : "Save Selection"}
+                {isSaving ? "Saving..." : "Save Selection"}
             </Button>
         </DialogFooter>
       </DialogContent>

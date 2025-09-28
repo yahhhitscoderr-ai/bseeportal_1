@@ -19,6 +19,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
     }
 
     revalidatePath('/profile');
+    revalidatePath('/dashboard'); // Revalidate other pages where avatar might be shown
     return { success: true };
 }
 
@@ -41,6 +42,7 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
             .upload(fileName, file);
 
         if (uploadError) {
+            // This will catch storage-specific errors, like policy violations
             throw uploadError;
         }
         
@@ -62,10 +64,12 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         }
         
         revalidatePath('/profile');
+        revalidatePath('/dashboard');
         return { success: true, url: data.publicUrl };
 
     } catch (error: any) {
-        console.error("Avatar Upload Failed:", error.message);
+        console.error("Avatar Upload Failed:", error);
+        // Return a serializable, user-friendly error message
         return { success: false, error: `Upload failed: ${error.message}` };
     }
 }
