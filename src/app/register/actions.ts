@@ -37,41 +37,19 @@ export async function validateStudentId(
     return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string): Promise<{ success: boolean; error?: string }> {
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string): Promise<{ success: boolean; error?: string }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
-    // 1. Create the user profile first. This is the most likely step to fail if data is bad.
-    const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-            id: userId,
-            name,
-            avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-            role: 'student', // Default role for all new registrations
-        });
-    
-    if (profileError) {
-        console.error("Error creating profile during registration:", profileError);
-        // If profile creation fails, we should not proceed.
-        return { success: false, error: "Could not create your user profile. Please contact support." };
-    }
-
-
-    // 2. If profile is created successfully, mark the student ID as registered
-    const { error: studentIdError } = await supabase
+    const { error } = await supabase
         .from('student_ids')
         .update({ is_registered: true, user_id: userId, user_name: name })
         .eq('student_id', studentId);
 
-    if (studentIdError) {
-        console.error("Error marking student ID as registered:", studentIdError);
-        // This is a serious issue as it can lead to data inconsistency.
-        // In a real app, you might want to roll back the profile creation.
-        // For now, we return an error to the user.
-        return { success: false, error: "Could not finalize registration. Please contact support." };
+    if (error) {
+        console.error("Error marking student ID as registered:", error);
+        return { success: false, error: "Could not finalize registration by updating the student ID record. Please contact support." };
     }
 
     return { success: true };
 }
-

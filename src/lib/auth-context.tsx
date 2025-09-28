@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (profile) {
             setUser(mapProfileToUser(profile));
         } else {
-             // This case should ideally not be hit with the new robust registration flow
+             // This can happen if profile creation fails after signup.
              console.error(`Profile not found for user ${session.user.id}. Logging out.`);
              await logoutAction();
              setUser(null);
@@ -138,28 +138,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
-    if (!password) return { user: null, error: 'Password is required.' };
+    if (!password || !options) return { user: null, error: 'Password and options are required.' };
     
-    const credentials: SignUpWithPasswordCredentials = {
-      email,
-      password,
-    };
+    const { name, studentId } = options;
 
-    const { data, error } = await supabase.auth.signUp(credentials);
+    // 1. Sign up the user with Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
 
-    if (error) {
-        console.error("Error during sign up:", error);
-        return { user: null, error: error.message };
+    if (authError) {
+        console.error("Error during sign up:", authError);
+        return { user: null, error: authError.message };
     }
     
-    if (data.user && options) {
-      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
-       if (!registrationResult.success) {
-          console.error("CRITICAL: Failed to mark student ID during registration. Error:", registrationResult.error);
-       }
+    if (!authData.user) {
+        return { user: null, error: "Registration succeeded but no user was returned." };
+    }
+
+    const userId = authData.user.id;
+
+    // 2. Create the user profile in the 'profiles' table
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert({
+          id: userId,
+          name,
+          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
+          role: 'student',
+      });
+
+    if (profileError) {
+        console.error("CRITICAL: User signed up but profile creation failed:", profileError);
+        // Here you might want to delete the auth user to prevent orphaned accounts.
+        // For now, we'll return the error to the user.
+        return { user: null, error: "Your account was created but your profile could not be set up. Please contact support." };
     }
     
-    return { user: data.user };
+    // 3. Mark the student ID as registered
+    const registrationResult = await markStudentIdAsRegistered(studentId, userId, name);
+    if (!registrationResult.success) {
+      console.error("CRITICAL: Failed to mark student ID as registered after profile creation. Error:", registrationResult.error);
+       // This is a data inconsistency issue but the user is already created.
+    }
+    
+    return { user: authData.user };
   };
   
   const updateUser = async (updatedUser: User) => {
