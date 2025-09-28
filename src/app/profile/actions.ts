@@ -49,8 +49,9 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
           .single();
 
         if (profileError || !profileData?.student_id) {
-            console.error('Error fetching student ID for avatar naming:', profileError);
-            return { success: false, error: "Could not find student ID to name the avatar file." };
+            const errorMessage = "Could not find student ID to name the avatar file.";
+            console.error(errorMessage, profileError);
+            return { success: false, error: errorMessage };
         }
         
         const studentId = profileData.student_id;
