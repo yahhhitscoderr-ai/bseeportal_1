@@ -165,7 +165,7 @@ export default function UserManagementPage() {
                     studentIds.map(id => (
                       <TableRow key={id.studentId}>
                         <TableCell className="font-mono">{id.studentId}</TableCell>
-                        <TableCell className="font-mono">****</TableCell>
+                        <TableCell className="font-mono">{id.pin}</TableCell>
                         <TableCell>
                           <Badge variant={id.isRegistered ? "secondary" : "default"}>
                             {id.isRegistered ? "Registered" : "Available"}
