@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context'
 import { MainSidebar } from './main-sidebar'
 import { Header } from './header'
 import { SidebarProvider } from '../ui/sidebar'
+import { BottomNav } from './bottom-nav'
 
 const FullScreenLoader = () => (
   <div className="flex h-screen w-screen items-center justify-center bg-background">
@@ -31,10 +32,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="min-h-screen">
         <MainSidebar />
-        <main className="transition-all duration-300 ease-in-out md:pl-64">
+        <main className="transition-all duration-300 ease-in-out md:pl-64 pb-20 md:pb-0">
           <Header />
           <div className="p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
+        <BottomNav />
       </div>
     </SidebarProvider>
   )
