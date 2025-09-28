@@ -21,12 +21,18 @@ export async function getUserProfile(userId: string): Promise<Profile | null> {
     return profile;
 }
 
-export async function createProfileForUser(userId: string, email: string, name: string, avatar_url: string, studentId?: string): Promise<{ success: boolean; error?: string }> {
+export async function createProfileForUser(
+    userId: string, 
+    email: string, 
+    name: string, 
+    avatar_url: string, 
+    studentId?: string
+): Promise<{ success: boolean; error?: string, profile?: Profile }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
     // 1. Create the user profile
-    const { error: profileError } = await supabase
+    const { data: newProfile, error: profileError } = await supabase
         .from('profiles')
         .insert({
             id: userId,
@@ -35,10 +41,12 @@ export async function createProfileForUser(userId: string, email: string, name: 
             avatar_url,
             role: 'representative', // Default role
             student_id: studentId
-        });
+        })
+        .select()
+        .single();
     
     if (profileError) {
-        console.error("Error creating profile manually:", profileError);
+        console.error("Error creating profile in server action:", profileError);
         return { success: false, error: "Could not create your profile. Please contact support." };
     }
 
@@ -55,6 +63,5 @@ export async function createProfileForUser(userId: string, email: string, name: 
         }
     }
 
-
-    return { success: true };
+    return { success: true, profile: newProfile };
 }

@@ -6,8 +6,7 @@ import { User, Profile } from './types';
 import { useRouter } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
-import { getUserProfile } from './actions';
-import { markStudentIdAsRegistered } from '@/app/register/actions';
+import { getUserProfile, createProfileForUser as createProfileServerAction } from './actions';
 
 
 interface RegistrationResult {
@@ -33,34 +32,24 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function createProfileForUser(supabaseUser: SupabaseUser): Promise<Profile | null> {
-    const supabase = createClient();
     const name = supabaseUser.raw_app_meta_data?.name || supabaseUser.email?.split('@')[0] || 'New User';
     const avatar_url = supabaseUser.raw_app_meta_data?.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
     const studentId = supabaseUser.raw_app_meta_data?.studentId;
 
-    // 1. Create the user profile
-    const { data: newProfile, error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-            id: supabaseUser.id,
-            email: supabaseUser.email,
-            name,
-            avatar_url,
-            role: 'representative', // Default role
-            student_id: studentId
-        }).select().single();
-    
-    if (profileError) {
-        console.error("Error creating profile automatically:", profileError);
-        return null;
+    const { success, error, profile } = await createProfileServerAction(
+      supabaseUser.id,
+      supabaseUser.email!,
+      name,
+      avatar_url,
+      studentId
+    );
+
+    if (error) {
+      console.error("Error creating profile automatically:", error);
+      return null;
     }
 
-    // 2. If studentId is provided, mark it as registered
-    if (studentId) {
-        await markStudentIdAsRegistered(studentId, supabaseUser.id, name);
-    }
-    
-    return newProfile;
+    return profile || null;
 }
 
 
