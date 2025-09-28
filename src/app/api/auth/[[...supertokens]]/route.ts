@@ -8,7 +8,7 @@ import {
 } from "supertokens-node/recipe/thirdpartyemailpassword/prebuiltui"
 import Session from 'supertokens-node/recipe/session'
 import Dashboard from "supertokens-node/recipe/dashboard"
-import { SMTPService } from "supertokens-node/recipe/emailpassword/smtpService"
+import { SMTPService } from "supertokens-node/recipe/emailpassword/emaildelivery/services/smtp"
 
 let smtpSettings: any = undefined;
 
@@ -35,7 +35,7 @@ SuperTokens.init({
     apiKey: process.env.SUPERTOKENS_API_KEY || "",
   },
   appInfo: {
-    appName: process.env.APP_NAME || "BseePortal",
+    appName: process.env.NEXT_PUBLIC_APP_NAME || "BseePortal",
     apiDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.API_DOMAIN || "http://localhost:9002",
     websiteDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.WEBSITE_DOMAIN || "http://localhost:9002",
     apiBasePath: '/api/auth',
