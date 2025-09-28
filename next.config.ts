@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  env: {
+    NEXT_PUBLIC_APP_NAME: process.env.APP_NAME,
+    NEXT_PUBLIC_API_DOMAIN: process.env.API_DOMAIN,
+    NEXT_PUBLIC_WEBSITE_DOMAIN: process.env.WEBSITE_DOMAIN,
+  }
 };
 
 export default nextConfig;

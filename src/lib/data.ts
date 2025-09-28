@@ -7,11 +7,16 @@ const findImage = (id: string) => placeholderImages.find(img => img.id === id)?.
 
 export const studentIds: StudentId[] = [
     { studentId: 'ADMIN-001', pin: '001-ABC', isRegistered: true },
+    { studentId: '2024-0001', pin: '1234', isRegistered: true },
+    { studentId: '2024-0002', pin: '5678', isRegistered: true },
+    { studentId: '2024-0003', pin: '9012', isRegistered: false },
+    { studentId: '2024-0004', pin: '3456', isRegistered: false },
 ];
 
 export const users: User[] = [
     {
       id: '1',
+      studentId: '2024-0001',
       name: 'John Mayor',
       email: 'john.mayor@example.com',
       role: 'mayor',
@@ -21,6 +26,7 @@ export const users: User[] = [
     },
     {
       id: '2',
+      studentId: '2024-0002',
       name: 'Jane Vice',
       email: 'jane.vice@example.com',
       role: 'vice mayor',
@@ -48,6 +54,7 @@ export const users: User[] = [
     },
     {
       id: '5',
+      studentId: 'ADMIN-001',
       name: 'Admin User',
       email: 'solomonjohnmark8@gmail.com',
       role: 'admin',
@@ -112,7 +119,7 @@ export const attendanceRecords: Record<string, Attendance[]> = {
     ],
     '4': [
         { date: '2024-07-01', status: 'absent' },
-        { date: '2024-07-08', status: 'absent' },
+        { date: '2024-07-08', 'status': 'absent' },
         { date: '2024-07-15', status: 'present' },
     ]
 };
@@ -157,3 +164,28 @@ export const allRoles: Role[] = [
   'student',
   'admin'
 ];
+
+// Helper to get a user by email from mock data
+export const getMockUserByEmail = (email: string): User | undefined => {
+  return users.find(u => u.email.toLowerCase() === email.toLowerCase());
+}
+
+// Helper to get a user by ID from mock data
+export const getMockUserById = (id: string): User | undefined => {
+    return users.find(u => u.id === id);
+}
+
+// Helper to get student ID info
+export const getMockStudentId = (studentId: string) => {
+    return studentIds.find(id => id.studentId === studentId);
+}
+
+// Helper to get all users
+export const getAllMockUsers = (): User[] => {
+    return users;
+}
+
+// Helper to get all student IDs
+export const getAllMockStudentIds = (): StudentId[] => {
+    return studentIds;
+}

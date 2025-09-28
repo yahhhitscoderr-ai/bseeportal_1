@@ -7,40 +7,25 @@ import { Logo } from "@/components/shared/logo";
 import { MailCheck, MailWarning } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { resendVerificationEmail } from "./actions";
 import { useToast } from "@/hooks/use-toast";
 import { useTransition } from "react";
+import { ThirdPartyEmailPasswordAuth } from "supertokens-auth-react/recipe/thirdpartyemailpassword";
+
 
 export default function ConfirmEmailPage() {
   const searchParams = useSearchParams();
-  const email = searchParams.get("email");
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
-  const handleResend = () => {
-    if (!email) {
-      toast({
-        title: "Error",
-        description: "No email address found to resend verification.",
-        variant: "destructive",
-      });
-      return;
-    }
+  // With SuperTokens, email verification is typically handled via a link sent to the user.
+  // The user clicks the link which contains a token. SuperTokens verifies this on the backend.
+  // A custom UI for resending is possible but requires a backend API call.
 
-    startTransition(async () => {
-      const result = await resendVerificationEmail(email);
-      if (result.success) {
-        toast({
-          title: "Email Sent",
-          description: "A new verification link has been sent to your email address.",
-        });
-      } else {
-        toast({
-          title: "Error",
-          description: result.error,
-          variant: "destructive",
-        });
-      }
+  const handleResend = () => {
+    toast({
+      title: "Feature not implemented",
+      description: "Resending verification emails requires a custom backend implementation with SuperTokens.",
+      variant: "destructive",
     });
   };
 
@@ -56,7 +41,7 @@ export default function ConfirmEmailPage() {
           </div>
           <CardTitle className="mt-4 text-2xl font-headline">Check your inbox</CardTitle>
           <CardDescription>
-            We&apos;ve sent a confirmation link to <span className="font-bold">{email || "your email address"}</span>. Please
+            If you signed up with an email and password, we&apos;ve sent a confirmation link to your email address. Please
             click the link to activate your account.
           </CardDescription>
         </CardHeader>

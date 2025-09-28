@@ -1,34 +1,29 @@
 
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
-import { cookies } from "next/headers";
 import { redirect } from 'next/navigation';
 
+// NOTE: With SuperTokens, user profile management is typically handled
+// via your own backend API that interacts with your database.
+// The concept of a generic `getUserProfile` without auth context is less common.
+// This file might be refactored to contain API client calls.
+
+// For now, these server actions are simplified or mocked as we no longer
+// directly interact with Supabase from the client-side server actions in the same way.
+
 export async function getUserProfile(userId: string): Promise<Profile | null> {
-    const cookieStore = cookies();
-    const supabase = createClient(cookieStore);
-    const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
-    
-    if (error) {
-        console.error("Server-side error fetching profile:", error);
-        return null;
-    }
-    return profile;
+    // This is a MOCK. In a real SuperTokens setup, you would have a backend
+    // endpoint that is protected by SuperTokens session verification,
+    // which would then fetch the profile from your database.
+    console.log(`MOCK: Fetching profile for userId: ${userId}`);
+    return null; // This function is largely replaced by logic in AuthContext
 }
 
 export async function logoutAction(): Promise<{ success: boolean }> {
-    const cookieStore = cookies();
-    const supabase = createClient(cookieStore);
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-        console.error('Error logging out:', error.message);
-        return { success: false };
-    }
+    // The actual logout is handled by the SuperTokens SDK on the client side,
+    // which makes a call to the /api/auth/signout endpoint.
+    // This server action is no longer the primary method for logout.
+    console.log("This server action (logoutAction) is deprecated in favor of client-side SuperTokens logout.");
     return { success: true };
 }

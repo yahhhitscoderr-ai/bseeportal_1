@@ -29,10 +29,10 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   useEffect(() => {
-    if (user) {
+    if (user && !loading) {
       router.push("/dashboard")
     }
-  }, [user, router])
+  }, [user, loading, router])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,20 +41,13 @@ export default function LoginPage() {
     const result = await login(email, password)
     
     if (!result.success) {
-       if (result.error === "Invalid login credentials") {
-         setError("Invalid email or password. Please try again.")
-      } else if (result.error === 'Email not confirmed') {
-        setError("Your email is not verified. Please check your inbox for a verification link.");
-      } else {
-        setError(result.error || 'An unknown error occurred.')
-      }
-    } else {
-      // The redirect to /dashboard will happen in the useEffect
+       setError(result.error || 'An unknown error occurred.')
     }
+    // On success, the useEffect will handle the redirect.
     setIsSubmitting(false);
   }
 
-  if (loading && !isSubmitting) {
+  if (loading || user) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
@@ -77,11 +70,6 @@ export default function LoginPage() {
             {error && (
               <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm">
                 {error}
-                {error.includes("not verified") && (
-                   <Button variant="link" asChild className="p-0 h-auto ml-1">
-                      <Link href={`/confirm-email?email=${encodeURIComponent(email)}`}>Resend link?</Link>
-                   </Button>
-                )}
               </div>
             )}
             <div className="space-y-2">

@@ -8,30 +8,29 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Role, StudentId, Profile } from '@/lib/types';
+import { Role, User, StudentId } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createStudentIdAction, getStudentIdsAction, getAllUsersAction } from './actions';
+import { createStudentIdAction, getCombinedUserAndStudentIdData } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { createClient } from '@/lib/supabase/client';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
 
-type CombinedUser = StudentId & { profile: Profile | null };
+type CombinedData = StudentId & { user?: User };
 
 const getInitials = (name: string | undefined | null) => {
-    if (!name) return 'U';
+    if (!name) return 'N/A';
     const names = name.split(' ');
     return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
 };
 
 export default function UserManagementPage() {
-  const [allUsers, setAllUsers] = useState<CombinedUser[]>([]);
+  const [combinedData, setCombinedData] = useState<CombinedData[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -39,28 +38,14 @@ export default function UserManagementPage() {
   const fetchInitialData = async () => {
     setLoadingData(true);
 
-    const [studentIdsResult, profilesResult] = await Promise.all([
-      getStudentIdsAction(),
-      getAllUsersAction(),
-    ]);
+    const result = await getCombinedUserAndStudentIdData();
 
-    if (studentIdsResult.error) {
-      toast({ title: "Error fetching student IDs", description: studentIdsResult.error, variant: "destructive" });
+    if (result.error) {
+      toast({ title: "Error fetching user data", description: result.error, variant: "destructive" });
+    } else {
+        setCombinedData(result.data || []);
     }
-    if (profilesResult.error) {
-      toast({ title: "Error fetching user profiles", description: profilesResult.error, variant: "destructive" });
-    }
-
-    const studentIds = studentIdsResult.studentIds || [];
-    const profiles = profilesResult.users || [];
-    const profileMap = new Map(profiles.map(p => [p.id, p]));
-
-    const combined = studentIds.map(sid => ({
-      ...sid,
-      profile: sid.userId ? profileMap.get(sid.userId) || null : null,
-    }));
     
-    setAllUsers(combined);
     setLoadingData(false);
   };
 
@@ -69,19 +54,19 @@ export default function UserManagementPage() {
   }, []);
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
-    const supabase = createClient();
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId);
-
-    if (error) {
-      toast({ title: "Error", description: "Failed to update role.", variant: "destructive" });
-      console.error(error);
-    } else {
-      toast({ title: "Role Updated", description: `User role has been changed to ${newRole}.` });
-      fetchInitialData(); // Refresh data to show the change
-    }
+    // In a real app, this would be an API call to your backend
+    // to update the user's role in the database.
+    toast({ title: "Role Updated (Mock)", description: `User role for ${userId} changed to ${newRole}.` });
+    
+    // Refresh data to show the change (client-side mock)
+    setCombinedData(prevData => 
+        prevData.map(item => {
+            if (item.user && item.user.id === userId) {
+                return { ...item, user: { ...item.user, role: newRole } };
+            }
+            return item;
+        })
+    );
   };
 
   const handleCreateStudentId = async (formData: FormData) => {
@@ -91,8 +76,8 @@ export default function UserManagementPage() {
       if (result?.error) {
         toast({ title: "Error creating ID", description: result.error, variant: "destructive" });
       } else {
-        toast({ title: "Student ID Created", description: `ID: ${formData.get('studentId')}` });
-        fetchInitialData(); // Refresh the list
+        toast({ title: "Student ID Created (Mock)", description: `ID: ${formData.get('studentId')}` });
+        // In a real app, you would refetch the list of student IDs
       }
     });
   };
@@ -103,7 +88,7 @@ export default function UserManagementPage() {
         <CardHeader>
           <CardTitle>User Management</CardTitle>
           <CardDescription>
-            Create new student IDs and manage roles for all registered users. This table is based on the student ID list.
+            Create new student IDs and manage roles for all registered users. This is a mock view.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -128,96 +113,92 @@ export default function UserManagementPage() {
             <Info className="h-4 w-4" />
             <AlertTitle>How Registration Works</AlertTitle>
             <AlertDescription>
-              Users with an 'Available' status have been created by an admin but have not yet registered. To register, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the Student ID and PIN you provided them. Once they do, their status will change to 'Registered'.
+              First, create an available Student ID and PIN. Then, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the ID/PIN you provided. Once they register, they will appear as 'Registered' in the table below with their details.
             </AlertDescription>
           </Alert>
               
           <Separator className="my-6" />
 
-          <h3 className="text-lg font-medium mb-4">All Users & Student IDs</h3>
+          <h3 className="text-lg font-medium mb-4">All Student IDs</h3>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>User</TableHead>
                 <TableHead>Student ID</TableHead>
                 <TableHead>PIN</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Registered User</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead className="w-[180px]">Change Role</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loadingData ? (
-                Array.from({ length: 5 }).map((_, i) => (
+                Array.from({ length: 3 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell><Skeleton className="h-10 w-40" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-32" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-20" /></TableCell>
                     <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                   </TableRow>
                 ))
-              ) : allUsers.length === 0 ? (
+              ) : combinedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center">
-                    No student IDs found. Create one above to get started.
+                    No Student IDs found. Create one above to get started.
                   </TableCell>
                 </TableRow>
               ) : (
-                allUsers.map((user) => (
-                  <TableRow key={user.studentId}>
+                combinedData.map((item) => (
+                  <TableRow key={item.studentId}>
+                     <TableCell className="font-mono">{item.studentId}</TableCell>
+                     <TableCell className="font-mono">{item.pin}</TableCell>
+                     <TableCell>
+                        {item.isRegistered ? (
+                             <Badge variant="default" className="bg-green-500">Registered</Badge>
+                        ) : (
+                            <Badge variant="secondary">Available</Badge>
+                        )}
+                     </TableCell>
                     <TableCell>
-                      {user.profile ? (
+                      {item.user ? (
                         <div className="flex items-center gap-3">
                           <Avatar>
-                            <AvatarImage src={user.profile.avatar_url || undefined} />
-                            <AvatarFallback>{getInitials(user.profile.name)}</AvatarFallback>
+                            <AvatarImage src={item.user.avatarUrl || undefined} />
+                            <AvatarFallback>{getInitials(item.user.name)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-medium">{user.profile.name}</p>
-                            <p className="text-xs text-muted-foreground">{user.profile.email}</p>
+                            <p className="font-medium">{item.user.name}</p>
+                            <p className="text-xs text-muted-foreground">{item.user.email}</p>
                           </div>
                         </div>
                       ) : (
-                        <div className="text-muted-foreground">Not Registered</div>
+                        <div className="text-xs text-muted-foreground">Not Registered</div>
                       )}
                     </TableCell>
-                    <TableCell className="font-mono">{user.studentId}</TableCell>
-                    <TableCell className="font-mono">{user.pin}</TableCell>
                     <TableCell>
-                      <Badge variant={user.isRegistered ? "secondary" : "outline"}>
-                        {user.isRegistered ? 'Registered' : 'Available'}
-                      </Badge>
+                      {item.user?.role && <RoleBadge role={item.user.role} />}
                     </TableCell>
                     <TableCell>
-                      {user.profile?.role && <RoleBadge role={user.profile.role} />}
-                    </TableCell>
-                    <TableCell>
-                      {user.profile ? (
-                        <Select
-                          value={user.profile.role}
-                          onValueChange={(value: Role) => handleRoleChange(user.profile!.id, value)}
-                          disabled={user.profile.role === 'admin'}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a role" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {allRoles.map(role => (
-                              <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
-                                {role}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                         <Select disabled>
+                       {item.user && item.isRegistered ? (
+                          <Select
+                            value={item.user.role}
+                            onValueChange={(value: Role) => handleRoleChange(item.user!.id, value)}
+                            disabled={item.user.role === 'admin'}
+                          >
                             <SelectTrigger>
-                                <SelectValue placeholder="N/A" />
+                              <SelectValue placeholder="Select a role" />
                             </SelectTrigger>
-                        </Select>
-                      )}
+                            <SelectContent>
+                              {allRoles.map(role => (
+                                <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
+                                  {role}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                       ) : null}
                     </TableCell>
                   </TableRow>
                 ))

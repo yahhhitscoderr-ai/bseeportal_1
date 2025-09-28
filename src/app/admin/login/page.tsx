@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState } from "react";
@@ -28,7 +27,7 @@ export default function AdminLoginPage() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { setUser } = useAuth();
+  const { login } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -37,6 +36,8 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
+    // This is a mock admin login. In a real app, you would have a proper way
+    // to identify and log in admins.
     if (studentId !== 'ADMIN-001' || pin !== '001-ABC') {
       setError("Invalid Admin ID or PIN.");
       setLoading(false);
@@ -46,25 +47,26 @@ export default function AdminLoginPage() {
     const adminUser = users.find(u => u.role === 'admin');
 
     if (!adminUser) {
-        setError("Admin user not found in the system.");
+        setError("Admin user not found in the mock data.");
         setLoading(false);
         return;
     }
 
-    if (adminUser.email.toLowerCase() !== "solomonjohnmark8@gmail.com") {
-       setError("Admin email mismatch. Please check configuration.");
-       setLoading(false);
-       return;
-    }
+    // Since we are using a shared login function, we'll log in the admin
+    // using their email and a placeholder password.
+    // In a real app, admin login might be a separate flow.
+    const result = await login(adminUser.email, "password"); // Assuming a dummy password for mock login
 
-    // Bypass Firebase auth and log in directly
-    setUser(adminUser);
-    
-    toast({
-      title: "Admin Login Successful",
-      description: "Redirecting to the admin portal...",
-    });
-    router.push("/admin");
+    if (result.success) {
+      toast({
+        title: "Admin Login Successful",
+        description: "Redirecting to the admin portal...",
+      });
+      router.push("/admin");
+    } else {
+      // This path is tricky in a mock setup. We'll show a generic error.
+      setError(result.error || "Admin login failed. SuperTokens might be misconfigured or the mock user is incorrect.");
+    }
 
     setLoading(false);
   };
@@ -89,7 +91,7 @@ export default function AdminLoginPage() {
               <Label htmlFor="studentId">Admin ID</Label>
               <Input
                 id="studentId"
-                placeholder=""
+                placeholder="ADMIN-001"
                 required
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
@@ -102,6 +104,7 @@ export default function AdminLoginPage() {
                     id="pin"
                     type={showPin ? "text" : "password"}
                     required
+                    placeholder="001-ABC"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                 />

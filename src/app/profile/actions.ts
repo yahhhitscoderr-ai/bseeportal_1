@@ -1,27 +1,25 @@
 
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { cookies } from 'next/headers';
+import { getMockUserById, users } from "@/lib/data";
 
 export async function updateAvatarAction({ userId, avatarUrl }: { userId: string, avatarUrl: string }): Promise<{ success: boolean; error?: string }> {
-    const cookieStore = cookies();
-    const supabase = createClient(cookieStore);
-    
-    // The RLS policy on the 'profiles' table should allow users to update their own profile.
-    // The policy should look like: (uid() = id) for UPDATE
-    try {
-        const { error } = await supabase
-            .from('profiles')
-            .update({ avatar_url: avatarUrl })
-            .eq('id', userId);
+    // This is a MOCK action. In a real application, you would make an API call
+    // to your backend to update the user's avatar URL in the database.
+    console.log(`MOCK: Updating avatar for userId: ${userId} to ${avatarUrl}`);
 
-        if (error) {
-            console.error("Error updating avatar in DB:", error);
-            // This error message is more specific for the user.
-            return { success: false, error: `Database error: Could not save the new avatar. Please check your Row Level Security policies in Supabase for the 'profiles' table to ensure users can update their own profile.` };
+    try {
+        // Find the user in our mock data array and update them.
+        const userIndex = users.findIndex(u => u.id === userId);
+
+        if (userIndex === -1) {
+            return { success: false, error: "User not found in mock data." };
         }
+
+        users[userIndex].avatarUrl = avatarUrl;
+        
+        console.log("MOCK: User avatar updated successfully.");
 
         revalidatePath('/profile');
         revalidatePath('/dashboard'); // Revalidate dashboard to show new avatar in header
@@ -29,7 +27,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
         
         return { success: true };
     } catch (e: any) {
-        console.error("Unexpected error in updateAvatarAction:", e);
-        return { success: false, error: "An unexpected server error occurred." };
+        console.error("Unexpected error in updateAvatarAction (mock):", e);
+        return { success: false, error: "An unexpected server error occurred during mock update." };
     }
 }

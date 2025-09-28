@@ -2,18 +2,12 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, Profile, Role } from './types';
-import { useRouter } from 'next/navigation';
-import { createClient } from './supabase/client';
-import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
-import { getUserProfile, logoutAction } from './actions';
-import { markStudentIdAsRegistered } from '@/app/register/actions';
-
-
-interface RegistrationResult {
-    user: SupabaseUser | null;
-    error?: string;
-}
+import { User } from './types';
+import { useRouter, usePathname } from 'next/navigation';
+import { ThirdPartyEmailPasswordAuth } from 'supertokens-auth-react/recipe/thirdpartyemailpassword';
+import { SessionAuth } from 'supertokens-auth-react/recipe/session';
+import { User as SuperTokensUser } from "supertokens-auth-react/lib/build/recipe/thirdpartyemailpassword";
+import { getMockUserByEmail, users as mockUsers } from './data';
 
 interface LoginResult {
   success: boolean;
@@ -25,181 +19,159 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<RegistrationResult>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<{ error?: string }>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// A placeholder for fetching user profile from a database
+async function getProfileFromDb(supertokensUser: SuperTokensUser): Promise<User | null> {
+    // In a real app, you would fetch this from your database
+    // using the supertokensUser.id
+    console.log("Looking for user profile for:", supertokensUser.email)
+    const mockUser = getMockUserByEmail(supertokensUser.email);
+    if (mockUser) {
+        console.log("Found mock user:", mockUser.name);
+        return mockUser;
+    }
+    
+    // This case might happen if a user is created in SuperTokens but not in our mock DB.
+    // In a real app, this would indicate a data inconsistency issue.
+    // For this mock setup, we'll log an error and return null.
+    console.error(`Inconsistent data: SuperTokens user ${supertokensUser.email} exists but no mock profile found.`);
+    return null;
+}
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const supabase = createClient();
-  
-  const setUser = (user: User | null) => {
-    setUserState(user);
-  }
-
-  const mapProfileToUser = (profile: Profile, sessionUser: SupabaseUser): User => {
-    const name = profile.name || sessionUser.email?.split('@')[0] || 'User';
-    return {
-        id: profile.id,
-        name: name,
-        email: sessionUser.email || '',
-        avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-        role: profile.role || 'student',
-        bio: profile.bio || '',
-        settings: { enableAiFilter: profile.enable_ai_filter || false },
-        studentId: profile.student_id
-    }
-  };
-
-  const handleAuthStateChange = async (session: any) => {
-    if (session?.user) {
-        let profile = await getUserProfile(session.user.id);
-        
-        if (profile) {
-            setUser(mapProfileToUser(profile, session.user));
-        } else {
-             // This can happen if profile creation fails after signup.
-             console.error(`Profile not found for user ${session.user.id}. Logging out.`);
-             await logoutAction();
-             setUser(null);
-        }
-    } else {
-        setUser(null);
-    }
-  }
+  const pathname = usePathname();
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-        setLoading(true);
-        if (event === 'SIGNED_IN') {
-            await handleAuthStateChange(session);
-        } else if (event === 'SIGNED_OUT') {
+    async function checkSession() {
+      if (await SessionAuth.doesSessionExist()) {
+        try {
+            setLoading(true);
+            const supertokensUser = await ThirdPartyEmailPasswordAuth.getUser();
+            if(supertokensUser){
+                const profile = await getProfileFromDb(supertokensUser);
+                if (profile) {
+                    setUser(profile);
+                } else {
+                    // Profile not found, could be an admin who doesn't have a regular profile
+                    // or a data inconsistency. For now, we log out to be safe.
+                    console.warn(`Profile for ${supertokensUser.email} not found in mock DB. Logging out.`);
+                    await logout();
+                }
+            } else {
+                setUser(null);
+            }
+        } catch(err) {
+            console.error("Error fetching user session", err);
             setUser(null);
-            router.push('/');
-        } else if (session) {
-            await handleAuthStateChange(session);
-        } else {
-            setUser(null);
+        } finally {
+            setLoading(false);
         }
+      } else {
+        setUser(null);
         setLoading(false);
-    });
-
-    // Initial check
-    (async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        await handleAuthStateChange(session);
-        setLoading(false);
-    })();
-
-
-    return () => {
-        subscription.unsubscribe();
-    };
-  }, []);
+      }
+    }
+    checkSession();
+  }, [pathname]); // Re-check session on route change
 
   const login = async (email: string, password?: string): Promise<LoginResult> => {
-    setLoading(true);
+    if (!password) {
+        return { success: false, error: "Password is required" };
+    }
     try {
-        if (!password) {
-            return { success: false, error: 'Password is required' };
+      const response = await ThirdPartyEmailPasswordAuth.emailPasswordSignIn({
+        formFields: [{ id: "email", value: email }, { id: "password", value: password }]
+      });
+      if (response.status === "OK") {
+        const profile = await getProfileFromDb(response.user);
+        if (profile) {
+            setUser(profile);
+            router.push("/dashboard");
+            return { success: true };
+        } else {
+            return { success: false, error: "Login successful, but profile not found." };
         }
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        
-        if (error) {
-          console.error("Supabase login error:", error.message);
-          if (error.message === 'Email not confirmed') {
-            router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
-            return { success: false, error: error.message };
-          }
-          return { success: false, error: error.message };
-        }
-        
-        return { success: true };
-    } catch (error: any) {
-        return { success: false, error: error.message };
-    } finally {
-        setLoading(false);
+      } else if (response.status === "WRONG_CREDENTIALS_ERROR") {
+        return { success: false, error: "Invalid email or password." };
+      } else {
+        return { success: false, error: "An unknown error occurred during login." };
+      }
+    } catch (err: any) {
+        return { success: false, error: err.message || "An unknown error occurred." };
     }
   };
 
   const logout = async () => {
     setLoading(true);
-    const result = await logoutAction();
-    if(result.success) {
-        setUser(null);
-        router.push('/');
-    }
+    await SessionAuth.signOut();
+    setUser(null);
+    router.push('/');
     setLoading(false);
   };
 
-  const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
-    if (!password || !options) return { user: null, error: 'Password and options are required.' };
-    
+  const register = async (email: string, password?: string, options?: { name: string, studentId: string }) => {
+    if (!password || !options) {
+      return { error: 'Password and options are required.' };
+    }
     const { name, studentId } = options;
+    try {
+        const response = await ThirdPartyEmailPasswordAuth.emailPasswordSignUp({
+            formFields: [
+                { id: "email", value: email },
+                { id: "password", value: password }
+            ]
+        });
 
-    // 1. Sign up the user with Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
+        if (response.status === "OK") {
+            // After successful signup, you would typically create a profile in your own database.
+            // For this example, we'll add the new user to our mock data array.
+            const newUser: User = {
+                id: response.user.id,
+                name: name,
+                email: email,
+                studentId: studentId,
+                role: 'student',
+                avatarUrl: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
+                bio: '',
+                settings: { enableAiFilter: false }
+            };
+            // This is a mock of saving to the DB.
+            mockUsers.push(newUser);
+            
+            // Now, you would also update the student ID to mark it as registered.
+            console.log(`User ${response.user.id} signed up. You should now mark studentId ${studentId} as registered.`);
 
-    if (authError) {
-        console.error("Error during sign up:", authError);
-        return { user: null, error: authError.message };
+            setUser(newUser);
+            router.push("/dashboard");
+            return {};
+        } else if (response.status === "FIELD_ERROR") {
+             const emailError = response.formFields.find(f => f.id === "email")?.error;
+             return { error: emailError || "Registration failed." };
+        } else {
+             return { error: "An unknown error occurred during registration." };
+        }
+
+    } catch (err: any) {
+        return { error: err.message || "An unknown error occurred." };
     }
-    
-    if (!authData.user) {
-        return { user: null, error: "Registration succeeded but no user was returned." };
-    }
-
-    const userId = authData.user.id;
-
-    // 2. Create the user profile in the 'profiles' table, now including the student_id
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert({
-          id: userId,
-          name,
-          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-          role: 'student',
-          student_id: studentId,
-      });
-
-    if (profileError) {
-        console.error("CRITICAL: User signed up but profile creation failed:", profileError);
-        // Here you might want to delete the auth user to prevent orphaned accounts.
-        return { user: null, error: "Your account was created but your profile could not be set up. Please contact support." };
-    }
-    
-    // 3. Mark the student ID as registered
-    const registrationResult = await markStudentIdAsRegistered(studentId, userId, name);
-    if (!registrationResult.success) {
-      console.error("CRITICAL: Failed to mark student ID as registered after profile creation. Error:", registrationResult.error);
-       // This is a data inconsistency issue but the user is already created.
-    }
-    
-    return { user: authData.user };
   };
   
-  const updateUser = async (updatedUser: User) => {
-    // Optimistically update the local state
-    setUserState(updatedUser);
-
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        name: updatedUser.name,
-        bio: updatedUser.bio,
-        enable_ai_filter: updatedUser.settings.enableAiFilter,
-      })
-      .eq('id', updatedUser.id)
-    
-    if(error) {
-        console.error("Failed to update user profile in DB", error);
-        // TODO: Optionally revert state or show toast
-    }
+  const updateUser = (updatedUser: User) => {
+    // This is where you would make an API call to your backend
+    // to update the user's profile in your database.
+    // For now, we just optimistically update the local state.
+    setUser(updatedUser);
+    console.log("Updated user (local state):", updatedUser);
   };
 
   return (

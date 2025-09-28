@@ -82,13 +82,13 @@ export interface Activity {
     description: string;
 }
 
+// This represents the structure of your 'profiles' table.
 export interface Profile {
-  id: string;
-  name?: string;
-  email?: string;
-  role?: Role;
+  id: string; // This is the UUID from auth.users
+  name: string;
+  role: Role;
   bio?: string;
   avatar_url?: string;
   enable_ai_filter?: boolean;
-  student_id?: string;
+  student_id?: string; // This links back to the student_ids table.
 }
