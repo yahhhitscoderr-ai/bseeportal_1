@@ -1,4 +1,5 @@
 'use client';
+import React, { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -8,13 +9,16 @@ import { RoleBadge } from "../shared/role-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
+import { Button } from '../ui/button';
+import { Camera } from 'lucide-react';
+import { AvatarGallery } from './avatar-gallery';
 
 function AboutTab({ user }: { user: User }) {
     return (
         <Card>
             <CardHeader><CardTitle>About</CardTitle></CardHeader>
             <CardContent>
-                <p className="text-sm text-muted-foreground">{user.bio}</p>
+                <p className="text-sm text-muted-foreground">{user.bio || "This user has not written a bio yet."}</p>
             </CardContent>
         </Card>
     );
@@ -105,7 +109,10 @@ function ActivitiesTab({ records }: { records: Activity[] }) {
 
 
 export function ProfileLayout({ user }: { user: User }) {
+    const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+
     const getInitials = (name: string) => {
+        if (!name) return 'U';
         const names = name.split(' ');
         return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
     };
@@ -115,14 +122,27 @@ export function ProfileLayout({ user }: { user: User }) {
     const userActivities = activityRecords[user.id] || [];
 
     return (
+        <>
         <div className="space-y-6">
             <Card className="overflow-hidden">
                 <div className="h-32 bg-gradient-to-r from-primary to-accent" />
                 <CardContent className="relative p-6">
-                    <Avatar className="h-24 w-24 absolute -top-12 left-6 border-4 border-card">
-                        <AvatarImage src={user.avatarUrl} alt={user.name} />
-                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                    </Avatar>
+                    <div className="relative w-24 h-24 absolute -top-12 left-6">
+                         <Button
+                            onClick={() => setIsGalleryOpen(true)}
+                            className="w-full h-full rounded-full p-0 border-4 border-card group"
+                            variant="ghost"
+                        >
+                            <Avatar className="h-full w-full">
+                                <AvatarImage src={user.avatarUrl} alt={user.name} />
+                                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                            </Avatar>
+                             <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Camera className="h-8 w-8 text-white" />
+                            </div>
+                        </Button>
+                    </div>
+
                     <div className="pt-14">
                         <h2 className="text-2xl font-bold font-headline">{user.name}</h2>
                         <div className="flex items-center gap-2 mt-1">
@@ -145,5 +165,7 @@ export function ProfileLayout({ user }: { user: User }) {
                 <TabsContent value="activities" className="mt-6"><ActivitiesTab records={userActivities} /></TabsContent>
             </Tabs>
         </div>
+        <AvatarGallery isOpen={isGalleryOpen} onOpenChange={setIsGalleryOpen} />
+        </>
     );
 }
