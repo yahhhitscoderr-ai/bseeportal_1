@@ -58,7 +58,7 @@ export default function LoginPage() {
       } else if (result.error === 'Email not confirmed') {
         setError("Your email is not verified. Please check your inbox for a verification link.");
       } else if (result.error.includes('Profile not found')) {
-        setError(result.error);
+        setError("Your account exists but a profile is missing. You can create one now.");
         setShowCreateProfile(true);
       }
       else {

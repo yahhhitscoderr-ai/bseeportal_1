@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
             return { success: true };
         } else {
-             const errorMessage = `Profile not found for user ${session.user.id}.`;
-             console.error(`${errorMessage} This could be due to a database issue or a failed trigger. Logging user out.`);
+             const errorMessage = `Profile not found`;
+             console.error(`${errorMessage} for user ${session.user.id}.`);
              // Don't sign out here, let the login function handle it.
              return { success: false, error: errorMessage };
         }
