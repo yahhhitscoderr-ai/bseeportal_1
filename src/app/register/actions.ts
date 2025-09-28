@@ -50,7 +50,6 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
             name,
             avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
             role: 'student', // Default role for all new registrations
-            student_id: studentId
         });
     
     if (profileError) {
