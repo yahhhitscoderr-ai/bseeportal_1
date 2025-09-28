@@ -71,6 +71,96 @@
       "description": "A generic user avatar",
       "imageUrl": "https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc1ODkwMDczMHww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "person smiling"
+    },
+    {
+      "id": "avatar-01",
+      "description": "A person with glasses",
+      "imageUrl": "https://images.unsplash.com/photo-1457986733641-0abe2c60c512?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGVyc29uJTIwZ2xhc3Nlc3xlbnwwfHx8fDE3NTkwMzM2MDJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person glasses"
+    },
+    {
+      "id": "avatar-02",
+      "description": "A person in nature",
+      "imageUrl": "https://images.unsplash.com/photo-1752716217820-d9d4e6044e2f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGVyc29uJTIwbmF0dXJlfGVufDB8fHx8MTc1ODk5NTQ0OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person nature"
+    },
+    {
+      "id": "avatar-03",
+      "description": "A person in a city",
+      "imageUrl": "https://images.unsplash.com/photo-1514510316197-ac2d9e62319a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwZXJzb24lMjBjaXR5fGVufDB8fHx8MTc1ODkxNjA3NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person city"
+    },
+    {
+      "id": "avatar-04",
+      "description": "A laughing person",
+      "imageUrl": "https://images.unsplash.com/photo-1617694979129-c093b108cc4a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBsYXVnaGluZ3xlbnwwfHx8fDE3NTg5NjE5NjV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person laughing"
+    },
+    {
+      "id": "avatar-05",
+      "description": "A person with a hat",
+      "imageUrl": "https://images.unsplash.com/photo-1592953721439-c141632925c2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBoYXR8ZW58MHx8fHwxNzU4OTYwMzM2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person hat"
+    },
+    {
+      "id": "avatar-06",
+      "description": "A person in black and white",
+      "imageUrl": "https://images.unsplash.com/photo-1547406722-a2c81c1c9e7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBtb25vY2hyb21lfGVufDB8fHx8MTc1OTAzMzYwM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person monochrome"
+    },
+    {
+      "id": "avatar-07",
+      "description": "A person from above",
+      "imageUrl": "https://images.unsplash.com/photo-1709125741912-e746e124b748?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBhZXJpYWx8ZW58MHx8fHwxNzU5MDM4NjY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person aerial"
+    },
+    {
+      "id": "avatar-08",
+      "description": "A person with a backpack",
+      "imageUrl": "https://images.unsplash.com/photo-1649991227449-85864ad8232f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxwZXJzb24lMjBiYWNrcGFja3xlbnwwfHx8fDE3NTg5OTI0OTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person backpack"
+    },
+    {
+      "id": "avatar-09",
+      "description": "A person at a desk",
+      "imageUrl": "https://images.unsplash.com/photo-1599585795426-3390ee964f96?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGVyc29uJTIwZGVza3xlbnwwfHx8fDE3NTkwMzg2NjV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person desk"
+    },
+    {
+      "id": "avatar-10",
+      "description": "A person with a pet",
+      "imageUrl": "https://images.unsplash.com/photo-1680456693066-b0dc8ad9f2b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwZXJzb24lMjBwZXR8ZW58MHx8fHwxNzU4OTY0MzU5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person pet"
+    },
+    {
+      "id": "avatar-11",
+      "description": "A person reading a book",
+      "imageUrl": "https://images.unsplash.com/photo-1631888718067-f25312a9cf67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwZXJzb24lMjBib29rfGVufDB8fHx8MTc1ODk2MDMzNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person book"
+    },
+    {
+      "id": "avatar-12",
+      "description": "A person drinking coffee",
+      "imageUrl": "https://images.unsplash.com/photo-1630823700198-869c1f0a50f5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBjb2ZmZWV8ZW58MHx8fHwxNzU5MDM4NjY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person coffee"
+    },
+    {
+      "id": "avatar-13",
+      "description": "A person on a bike",
+      "imageUrl": "https://images.unsplash.com/photo-1706984267197-eeaf536e6279?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwZXJzb24lMjBiaWtlfGVufDB8fHx8MTc1OTAwODY2OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person bike"
+    },
+    {
+      "id": "avatar-14",
+      "description": "A person with headphones",
+      "imageUrl": "https://images.unsplash.com/photo-1557173135-7336e73d53d3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwZXJzb24lMjBoZWFkcGhvbmVzfGVufDB8fHx8MTc1OTAzODY2NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person headphones"
+    },
+    {
+      "id": "avatar-15",
+      "description": "A person looking at art",
+      "imageUrl": "https://images.unsplash.com/photo-1733006613974-f8d65c661e6c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwZXJzb24lMjBhcnR8ZW58MHx8fHwxNzU5MDM4NjY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person art"
     }
   ]
 }
