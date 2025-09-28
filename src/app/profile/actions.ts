@@ -5,9 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { cookies } from 'next/headers';
 
-export async function updateAvatarAction({ userId, avatarUrl }: { userId: string, avatarUrl: string }) {
+export async function updateAvatarAction({ userId, avatarUrl }: { userId: string, avatarUrl: string }): Promise<{ success: boolean; error?: string }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
+    
     const { error } = await supabase
         .from('profiles')
         .update({ avatar_url: avatarUrl })
@@ -20,6 +21,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
 
     revalidatePath('/profile');
     revalidatePath('/dashboard'); // Revalidate other pages where avatar might be shown
+    
     return { success: true };
 }
 
