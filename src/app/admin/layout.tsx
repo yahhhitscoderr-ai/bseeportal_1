@@ -37,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <AlertTitle>Access Denied</AlertTitle>
                     <AlertDescription>
                         You do not have permission to view this page.
-                    </Description>
+                    </AlertDescription>
                 </Alert>
             </div>
         </AppShell>
