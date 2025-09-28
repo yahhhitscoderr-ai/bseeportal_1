@@ -42,10 +42,12 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
             imageUrl: user.avatarUrl,
             imageHint: 'current avatar'
         };
-        // Add user's custom avatar to the list if it's not a default one
         if (!avatarImages.some(img => img.imageUrl === user.avatarUrl)) {
            setAvatarImages([currentUserAvatar, ...baseAvatarImages]);
         }
+    } else if (isOpen) {
+       setAvatarImages(baseAvatarImages);
+       setSelectedAvatar(user?.avatarUrl || "");
     }
   }, [isOpen, user?.avatarUrl]);
 
@@ -73,7 +75,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
                     imageUrl: result.url,
                     imageHint: 'uploaded avatar'
                 };
-                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar')]);
+                setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar' && img.id.startsWith('avatar-'))]);
                 setSelectedAvatar(result.url);
 
                 onOpenChange(false);

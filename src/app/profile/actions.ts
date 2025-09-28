@@ -35,34 +35,37 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     const fileExt = file.name.split('.').pop();
     const fileName = `${userId}/${Date.now()}.${fileExt}`;
 
-    const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file);
+    try {
+        const { error: uploadError } = await supabase.storage
+            .from('avatars')
+            .upload(fileName, file);
 
-    if (uploadError) {
-        console.error("Error uploading avatar:", uploadError);
-        return { success: false, error: "Failed to upload avatar." };
-    }
-    
-    const { data } = supabase.storage
-      .from('avatars')
-      .getPublicUrl(fileName);
+        if (uploadError) {
+            throw uploadError;
+        }
+        
+        const { data } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(fileName);
 
-    if (!data.publicUrl) {
-         return { success: false, error: "Could not get public URL for avatar." };
-    }
-    
-    // Now, update the user's profile with the new URL
-    const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ avatar_url: data.publicUrl })
-        .eq('id', userId);
+        if (!data.publicUrl) {
+             return { success: false, error: "Could not get public URL for avatar." };
+        }
+        
+        const { error: updateError } = await supabase
+            .from('profiles')
+            .update({ avatar_url: data.publicUrl })
+            .eq('id', userId);
 
-    if (updateError) {
-        console.error("Error updating profile with new avatar URL:", updateError);
-        return { success: false, error: "Avatar uploaded, but failed to update profile." };
+        if (updateError) {
+            throw updateError;
+        }
+        
+        revalidatePath('/profile');
+        return { success: true, url: data.publicUrl };
+
+    } catch (error: any) {
+        console.error("Avatar Upload Failed:", error.message);
+        return { success: false, error: `Upload failed: ${error.message}` };
     }
-    
-    revalidatePath('/profile');
-    return { success: true, url: data.publicUrl };
 }
