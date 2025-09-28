@@ -20,7 +20,6 @@ import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { validateStudentId } from "./actions";
-import { markStudentIdAsRegistered } from "./actions";
 
 export default function RegisterPage() {
   const [step, setStep] = useState(1); // 1 for validation, 2 for registration
@@ -63,7 +62,8 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    const result = await register(email, password, { name });
+    // Pass studentId in the metadata during registration
+    const result = await register(email, password, { name, studentId });
 
     if (result.error) {
         if (result.error.includes('already exists')) {
@@ -72,13 +72,8 @@ export default function RegisterPage() {
             setRegistrationError(result.error || "Registration failed. An unexpected error occurred.");
         }
       setIsRegistering(false);
-    } else if (result.user) {
-        // Explicitly create the profile and mark the student ID as registered.
-        await markStudentIdAsRegistered(studentId, result.user.id, name, result.user.email!);
-        router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     } else {
-        // This case handles when signup is successful but user object is null
-        // which means email confirmation is required.
+        // This case handles when signup is successful, which means email confirmation is required.
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     }
   };

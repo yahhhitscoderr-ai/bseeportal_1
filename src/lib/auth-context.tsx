@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -25,7 +24,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, password?: string, options?: { name: string }) => Promise<RegistrationResult>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
   createProfileForExistingUser?: () => Promise<{success: boolean, error?: string}>;
@@ -88,10 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, error: "You must be logged in to create a profile." };
     }
     
+    // Default values
     const name = user.user_metadata.name || user.email?.split('@')[0] || 'New User';
     const avatar = user.user_metadata.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
+    const studentId = user.user_metadata.studentId;
 
-    return await createProfileForUser(user.id, user.email!, name, avatar);
+    return await createProfileForUser(user.id, user.email!, name, avatar, studentId);
   }
 
 
@@ -142,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const register = async (email: string, password?: string, options?: { name: string }): Promise<RegistrationResult> => {
+  const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
     if (!password) return { user: null, error: 'Password is required.' };
     
     const credentials: SignUpWithPasswordCredentials = {
@@ -151,7 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: {
         data: {
           name: options?.name,
-          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${options?.name}`
+          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${options?.name}`,
+          studentId: options?.studentId,
         }
       }
     };
