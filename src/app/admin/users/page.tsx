@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Role, User, StudentId } from '@/lib/types';
+import { Role, User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,7 +21,13 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
 
-type CombinedData = StudentId & { user?: Partial<User> };
+type CombinedData = { 
+  studentId: string;
+  pin: string;
+  isRegistered: boolean;
+  role: Role;
+  user?: Partial<User> 
+};
 
 const getInitials = (name: string | undefined | null) => {
     if (!name) return 'N/A';
@@ -134,9 +140,9 @@ export default function UserManagementPage() {
                 <TableHead>Student ID</TableHead>
                 <TableHead>PIN</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Assigned Role</TableHead>
                 <TableHead>Registered User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead className="w-[180px]">Change Role</TableHead>
+                <TableHead>Change Role</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,8 +152,8 @@ export default function UserManagementPage() {
                     <TableCell><Skeleton className="h-6 w-32" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-16" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                     <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                   </TableRow>
                 ))
@@ -169,6 +175,9 @@ export default function UserManagementPage() {
                             <Badge variant="secondary">Available</Badge>
                         )}
                      </TableCell>
+                     <TableCell>
+                        <RoleBadge role={item.role} />
+                     </TableCell>
                     <TableCell>
                       {item.user ? (
                         <div className="flex items-center gap-3">
@@ -186,14 +195,11 @@ export default function UserManagementPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {item.user?.role && <RoleBadge role={item.user.role} />}
-                    </TableCell>
-                    <TableCell>
-                       {item.user && item.isRegistered ? (
+                       {item.user && item.isRegistered && item.role !== 'admin' ? (
                           <Select
                             value={item.user.role}
                             onValueChange={(value: Role) => handleRoleChange(item.user!.id!, value)}
-                            disabled={item.user.role === 'admin' || isPending}
+                            disabled={isPending}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Select a role" />

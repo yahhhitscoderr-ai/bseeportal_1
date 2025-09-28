@@ -35,7 +35,7 @@ async function fetchUserProfile(supabase: SupabaseClient, supabaseUser: Supabase
         return {
             id: profile.id,
             name: profile.name,
-            email: supabaseUser.email!,
+            email: profile.email!,
             avatarUrl: profile.avatar_url,
             role: profile.role,
             bio: profile.bio,
@@ -80,17 +80,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => {
             subscription.unsubscribe();
         };
-    }, [supabase]);
+    }, [supabase, router]);
 
     const login = async (email: string, password?: string) => {
         if (!password) return { success: false, error: "Password is required." };
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return { success: false, error: error.message };
+        // On successful login, the onAuthStateChange listener will handle fetching the user profile and updating the state.
+        // We can then redirect.
+        router.push('/dashboard');
         return { success: true };
     };
 
     const logout = async () => {
         await supabase.auth.signOut();
+        setUser(null);
         router.push('/');
     };
 
@@ -108,29 +112,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     name,
                     student_id: studentId,
                     role,
-                    bio: '',
                     avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name}`,
-                    enable_ai_filter: false,
                 }
             }
         });
 
         if (error) return { success: false, error: error.message };
-        if (!data.user) return { success: false, error: "Registration failed, please try again." };
         
-        // After successful sign-up, update the student_ids table.
-        const { error: updateError } = await supabase
-            .from('student_ids')
-            .update({ is_registered: true, user_id: data.user.id })
-            .eq('student_id', studentId);
-
-        if (updateError) {
-            // This is a tricky situation. The user is created, but the student ID isn't marked.
-            // For a production app, you'd want more robust error handling here, maybe even delete the created user.
-            console.error("Failed to mark student ID as registered:", updateError);
-            return { success: false, error: "Registration succeeded, but failed to update student ID status." };
-        }
-
         return { success: true };
     };
   

@@ -73,6 +73,7 @@ export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[],
                 studentId: studentIdInfo.student_id, // map from db
                 pin: studentIdInfo.pin,
                 isRegistered: studentIdInfo.is_registered,
+                role: studentIdInfo.role,
                 user: user ? {
                     id: user.id,
                     name: user.name,
