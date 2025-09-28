@@ -13,7 +13,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  register: (email: string, name: string, password?: string) => Promise<boolean>;
+  register: (email: string, name: string, password?: string, studentId?: string, pin?: string) => Promise<boolean>;
   updateUser: (updatedUser: User) => void;
   supabase: SupabaseClient | null;
   setUser: (user: User | null) => void;
@@ -63,26 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 settings: { enableAiFilter: profile.enable_ai_filter || false },
               });
             } else {
-                // This might happen for admin if their profile is handled differently.
-                // Re-check for admin after a failed profile lookup
-                if (session.user.email === 'solomonjohnmark8@gmail.com') {
-                     const { data: adminProfile } = await supabase.from('profiles').eq('email', 'solomonjohnmark8@gmail.com').single();
-                     if (adminProfile) {
-                        setUser({
-                            id: adminProfile.id,
-                            name: adminProfile.full_name,
-                            email: adminProfile.email,
-                            avatarUrl: adminProfile.avatar_url,
-                            role: 'admin',
-                            bio: adminProfile.bio || '',
-                            settings: { enableAiFilter: adminProfile.enable_ai_filter || false }
-                        });
-                     } else {
-                        setUser(null)
-                     }
-                } else {
-                    setUser(null);
-                }
+              setUser(null);
             }
         } else {
             setUser(null);
@@ -131,9 +112,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const register = async (email: string, name: string, password?: string): Promise<boolean> => {
-    if (!password) return false;
+  const register = async (email: string, name: string, password?: string, studentId?: string, pin?: string): Promise<boolean> => {
+    if (!password || !studentId || !pin) return false;
     
+    // Server-side validation of student ID is in register/actions.ts
+    // This is a final client-side check.
+    const { data: idData, error: idError } = await supabase
+        .from('student_ids')
+        .select('*')
+        .eq('student_id', studentId)
+        .single();
+    
+    if (idError || !idData || idData.pin !== pin || idData.is_registered) {
+        console.error("Student ID validation failed on client before signup attempt.");
+        return false;
+    }
+
     const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
@@ -149,21 +143,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
 
+    // Now, create the profile and update the student_id record
     const { error: profileError } = await supabase.from('profiles').insert({
         id: authData.user.id,
         full_name: name,
         email: email,
+        student_id: studentId,
         role: 'representative' // Default role
     });
 
     if (profileError) {
         console.error("Error creating profile:", profileError.message);
-        // Consider deleting the user from auth if profile creation fails
+        // TODO: In a real app, you might want to delete the user from auth if profile creation fails
         return false;
+    }
+
+    const { error: updateIdError } = await supabase
+        .from('student_ids')
+        .update({ is_registered: true })
+        .eq('student_id', studentId);
+
+    if (updateIdError) {
+        console.error("Error updating student ID status:", updateIdError.message);
+        // This is not ideal, the user is created but the ID is not marked.
+        // Requires manual correction or a more robust transaction.
     }
     
     router.push('/confirm-email');
-
     return true;
   };
   
