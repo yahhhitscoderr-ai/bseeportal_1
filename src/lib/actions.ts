@@ -4,6 +4,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import { cookies } from "next/headers";
+import { redirect } from 'next/navigation';
 
 export async function getUserProfile(userId: string): Promise<Profile | null> {
     const cookieStore = cookies();
@@ -19,4 +20,15 @@ export async function getUserProfile(userId: string): Promise<Profile | null> {
         return null;
     }
     return profile;
+}
+
+export async function logoutAction() {
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+        console.error('Error logging out:', error.message);
+        // Even if there's an error, we redirect to login
+    }
+    return redirect('/');
 }

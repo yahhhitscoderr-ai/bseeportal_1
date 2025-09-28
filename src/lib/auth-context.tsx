@@ -6,7 +6,7 @@ import { User, Profile, Role } from './types';
 import { useRouter } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
-import { getUserProfile } from './actions';
+import { getUserProfile, logoutAction } from './actions';
 import { markStudentIdAsRegistered } from '@/app/register/actions';
 
 
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
              // This case should ideally not be hit with the new robust registration flow
              console.error(`Profile not found for user ${session.user.id}. Logging out.`);
-             await supabase.auth.signOut();
+             await logoutAction();
              setUser(null);
         }
     } else {
@@ -128,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    await logoutAction();
   };
 
   const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: Role }): Promise<RegistrationResult> => {
