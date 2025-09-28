@@ -42,18 +42,12 @@ export default function UserManagementPage() {
             const fetchedStudentIds = result.studentIds || [];
             setStudentIds(fetchedStudentIds);
             
-            // Filter users to show only those who have registered via student ID
-            const registeredStudentIds = new Set(
-                fetchedStudentIds.filter(id => id.isRegistered).map(id => id.studentId)
-            );
-
-            // This is a temporary solution for mapping. In a real app, user data would be in the database.
-            // For now, we find a user from the static list if their name matches a registered user's name from the student_ids table.
             const registeredUsers = initialUsers.filter(u => {
               // The admin user is a special case.
               if (u.role === 'admin') return true;
               
               // Find if there is a student id record that has been registered with this user's name
+              // In a real app you'd join on a user ID, but we are using mock data.
               return fetchedStudentIds.some(sid => sid.isRegistered && sid.user_name === u.name);
             });
             
