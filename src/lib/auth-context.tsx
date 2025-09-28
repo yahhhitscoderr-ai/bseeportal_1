@@ -4,9 +4,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from './types';
 import { useRouter, usePathname } from 'next/navigation';
-import ThirdPartyEmailPassword from 'supertokens-auth-react/recipe/thirdpartyemailpassword';
-import Session from 'supertokens-auth-react/recipe/session';
-import { User as SuperTokensUser } from "supertokens-auth-react/lib/build/recipe/thirdpartyemailpassword";
 import { getMockUserByEmail, users as mockUsers } from './data';
 
 interface LoginResult {
@@ -26,96 +23,44 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// A placeholder for fetching user profile from a database
-async function getProfileFromDb(supertokensUser: SuperTokensUser): Promise<User | null> {
-    // In a real app, you would fetch this from your database
-    // using the supertokensUser.id
-    console.log("Looking for user profile for:", supertokensUser.email)
-    const mockUser = getMockUserByEmail(supertokensUser.email);
-    if (mockUser) {
-        console.log("Found mock user:", mockUser.name);
-        return mockUser;
-    }
-    
-    // This case might happen if a user is created in SuperTokens but not in our mock DB.
-    // In a real app, this would indicate a data inconsistency issue.
-    // For this mock setup, we'll log an error and return null.
-    console.error(`Inconsistent data: SuperTokens user ${supertokensUser.email} exists but no mock profile found.`);
-    return null;
-}
-
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
-    async function checkSession() {
-      if (await Session.doesSessionExist()) {
-        try {
-            setLoading(true);
-            const supertokensUser = await ThirdPartyEmailPassword.getUser();
-            if(supertokensUser){
-                const profile = await getProfileFromDb(supertokensUser);
-                if (profile) {
-                    setUser(profile);
-                } else {
-                    // Profile not found, could be an admin who doesn't have a regular profile
-                    // or a data inconsistency. For now, we log out to be safe.
-                    console.warn(`Profile for ${supertokensUser.email} not found in mock DB. Logging out.`);
-                    await logout();
-                }
-            } else {
-                setUser(null);
-            }
-        } catch(err) {
-            console.error("Error fetching user session", err);
-            setUser(null);
-        } finally {
-            setLoading(false);
-        }
-      } else {
-        setUser(null);
-        setLoading(false);
+    // This is a mock session check. In a real app, you'd verify a token.
+    const checkSession = () => {
+      setLoading(true);
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        const fullUser = getMockUserByEmail(parsedUser.email);
+        setUser(fullUser || null);
       }
-    }
+      setLoading(false);
+    };
     checkSession();
-  }, [pathname]); // Re-check session on route change
+  }, []);
 
   const login = async (email: string, password?: string): Promise<LoginResult> => {
-    if (!password) {
-        return { success: false, error: "Password is required" };
-    }
-    try {
-      const response = await ThirdPartyEmailPassword.emailPasswordSignIn({
-        formFields: [{ id: "email", value: email }, { id: "password", value: password }]
-      });
-      if (response.status === "OK") {
-        const profile = await getProfileFromDb(response.user);
-        if (profile) {
-            setUser(profile);
-            return { success: true };
-        } else {
-            return { success: false, error: "Login successful, but profile not found." };
-        }
-      } else if (response.status === "WRONG_CREDENTIALS_ERROR") {
-        return { success: false, error: "Invalid email or password." };
-      } else {
-        return { success: false, error: "An unknown error occurred during login." };
-      }
-    } catch (err: any) {
-        return { success: false, error: err.message || "An unknown error occurred." };
+    // This is a mock login.
+    const foundUser = getMockUserByEmail(email);
+
+    // In a real app, you'd also verify the password.
+    if (foundUser) {
+      setUser(foundUser);
+      localStorage.setItem('user', JSON.stringify({ email: foundUser.email }));
+      return { success: true };
+    } else {
+      return { success: false, error: "Invalid email or password." };
     }
   };
 
   const logout = async () => {
-    setLoading(true);
-    await Session.signOut();
     setUser(null);
+    localStorage.removeItem('user');
     router.push('/');
-    setLoading(false);
   };
 
   const register = async (email: string, password?: string, options?: { name: string, studentId: string }) => {
@@ -123,52 +68,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: 'Password and options are required.' };
     }
     const { name, studentId } = options;
-    try {
-        const response = await ThirdPartyEmailPassword.emailPasswordSignUp({
-            formFields: [
-                { id: "email", value: email },
-                { id: "password", value: password }
-            ]
-        });
 
-        if (response.status === "OK") {
-            // After successful signup, you would typically create a profile in your own database.
-            // For this example, we'll add the new user to our mock data array.
-            const newUser: User = {
-                id: response.user.id,
-                name: name,
-                email: email,
-                studentId: studentId,
-                role: 'student',
-                avatarUrl: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-                bio: '',
-                settings: { enableAiFilter: false }
-            };
-            // This is a mock of saving to the DB.
-            mockUsers.push(newUser);
-            
-            // Now, you would also update the student ID to mark it as registered.
-            console.log(`User ${response.user.id} signed up. You should now mark studentId ${studentId} as registered.`);
-
-            setUser(newUser);
-            return {};
-        } else if (response.status === "FIELD_ERROR") {
-             const emailError = response.formFields.find(f => f.id === "email")?.error;
-             return { error: emailError || "Registration failed." };
-        } else {
-             return { error: "An unknown error occurred during registration." };
-        }
-
-    } catch (err: any) {
-        return { error: err.message || "An unknown error occurred." };
+    if (getMockUserByEmail(email)) {
+        return { error: 'This email address is already registered.' };
     }
+
+    const newUser: User = {
+        id: (mockUsers.length + 1).toString(),
+        name: name,
+        email: email,
+        studentId: studentId,
+        role: 'student',
+        avatarUrl: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
+        bio: '',
+        settings: { enableAiFilter: false }
+    };
+    
+    mockUsers.push(newUser);
+    
+    setUser(newUser);
+    localStorage.setItem('user', JSON.stringify({ email: newUser.email }));
+    
+    return {};
   };
   
   const updateUser = (updatedUser: User) => {
-    // This is where you would make an API call to your backend
-    // to update the user's profile in your database.
-    // For now, we just optimistically update the local state.
     setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify({ email: updatedUser.email }));
     console.log("Updated user (local state):", updatedUser);
   };
 

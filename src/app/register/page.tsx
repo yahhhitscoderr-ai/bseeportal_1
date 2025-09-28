@@ -66,12 +66,8 @@ export default function RegisterPage() {
     const result = await register(email, password, { name, studentId });
 
     if (result.error) {
-        if (result.error.includes('already exists')) {
-            setRegistrationError("This email address is already registered. Please try logging in instead.");
-        } else {
-            setRegistrationError(result.error || "Registration failed. An unexpected error occurred.");
-        }
-      setIsRegistering(false);
+        setRegistrationError(result.error);
+        setIsRegistering(false);
     } else {
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     }

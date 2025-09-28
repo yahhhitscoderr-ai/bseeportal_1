@@ -37,8 +37,6 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    // This is a mock admin login. In a real app, you would have a proper way
-    // to identify and log in admins.
     if (studentId !== 'ADMIN-001' || pin !== '001-ABC') {
       setError("Invalid Admin ID or PIN.");
       setLoading(false);
@@ -53,10 +51,7 @@ export default function AdminLoginPage() {
         return;
     }
 
-    // Since we are using a shared login function, we'll log in the admin
-    // using their email and a placeholder password.
-    // In a real app, admin login might be a separate flow.
-    const result = await login(adminUser.email, "password"); // Assuming a dummy password for mock login
+    const result = await login(adminUser.email, "password"); 
 
     if (result.success) {
       toast({
@@ -65,8 +60,7 @@ export default function AdminLoginPage() {
       });
       router.push("/admin");
     } else {
-      // This path is tricky in a mock setup. We'll show a generic error.
-      setError(result.error || "Admin login failed. SuperTokens might be misconfigured or the mock user is incorrect.");
+      setError(result.error || "Admin login failed. Please check credentials or system state.");
     }
 
     setLoading(false);
@@ -95,6 +89,7 @@ export default function AdminLoginPage() {
                 required
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
+                placeholder="ADMIN-001"
               />
             </div>
             <div className="space-y-2">
@@ -106,6 +101,7 @@ export default function AdminLoginPage() {
                     required
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
+                    placeholder="001-ABC"
                 />
                 <Button
                     type="button"
