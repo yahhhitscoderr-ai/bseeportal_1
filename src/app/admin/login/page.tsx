@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -18,7 +19,7 @@ import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { studentIds, users } from "@/lib/data";
+import { users } from "@/lib/data";
 
 export default function AdminLoginPage() {
   const [studentId, setStudentId] = useState("");
@@ -35,11 +36,7 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    const adminIdRecord = studentIds.find(
-      (id) => id.studentId === studentId && id.studentId === "ADMIN-001"
-    );
-
-    if (!adminIdRecord || adminIdRecord.pin !== pin) {
+    if (studentId !== 'ADMIN-001' || pin !== '001-ABC') {
       setError("Invalid Admin ID or PIN.");
       setLoading(false);
       return;
@@ -53,7 +50,7 @@ export default function AdminLoginPage() {
         return;
     }
 
-    if (adminUser.email.toLowerCase() !== "solomonjohnmark8@gmmail.com") {
+    if (adminUser.email.toLowerCase() !== "solomonjohnmark8@gmail.com") {
        setError("Admin email mismatch. Please check configuration.");
        setLoading(false);
        return;
