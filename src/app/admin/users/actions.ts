@@ -73,34 +73,34 @@ export async function getAllUsersAction(): Promise<{ users?: any[], error?: stri
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
-    // Join with student_ids to get student_id for each profile
-    const { data, error } = await supabase
+    // 1. Fetch all profiles
+    const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
-        .select(`
-            *,
-            student_ids (
-                student_id
-            )
-        `);
+        .select('*');
 
-    if (error) {
-        console.error('Error fetching users:', error);
-        return { error: 'Could not fetch users.' };
+    if (profilesError) {
+        console.error('Error fetching users (profiles):', profilesError);
+        return { error: 'Could not fetch user profiles.' };
     }
 
-    const users = data.map(profile => {
-        // The result from the join will be an array, but it should only have one item
-        // if the relationship is one-to-one (profiles.id to student_ids.user_id)
-        const studentIdEntry = Array.isArray(profile.student_ids) ? profile.student_ids[0] : profile.student_ids;
+    // 2. Fetch all student IDs
+    const { data: studentIdsData, error: studentIdsError } = await supabase
+        .from('student_ids')
+        .select('user_id, student_id');
         
-        return {
-            ...profile,
-            student_id: studentIdEntry?.student_id || null
-        }
-    })
+    if (studentIdsError) {
+        console.error('Error fetching student IDs for user join:', studentIdsError);
+        return { error: 'Could not fetch student ID data.' };
+    }
 
+    // 3. Create a map for easy lookup
+    const studentIdMap = new Map(studentIdsData.map(sid => [sid.user_id, sid.student_id]));
+
+    // 4. Combine the data
+    const users = profilesData.map(profile => ({
+        ...profile,
+        student_id: studentIdMap.get(profile.id) || null
+    }));
 
     return { users };
 }
-
-    

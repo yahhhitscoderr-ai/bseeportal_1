@@ -52,15 +52,9 @@ export default function UserManagementPage() {
 
         if (usersResult.error) {
             console.error('Error fetching users:', usersResult.error);
-            toast({ title: "Error", description: usersResult.error, variant: "destructive" });
+            toast({ title: "Error fetching users", description: usersResult.error, variant: "destructive" });
         } else {
-            // Ensure student_id is added to the user profile from the student_ids list
-            const studentIdMap = new Map( (studentIdsResult.studentIds || []).map(sid => [sid.userId, sid.studentId]) );
-            const usersWithStudentId = (usersResult.users || []).map(user => ({
-                ...user,
-                student_id: user.student_id || studentIdMap.get(user.id)
-            }));
-            setUsers(usersWithStudentId);
+            setUsers(usersResult.users || []);
         }
         
         setLoadingStudentIds(false);
@@ -273,5 +267,3 @@ export default function UserManagementPage() {
       </Tabs>
     </div>
   );
-
-    
