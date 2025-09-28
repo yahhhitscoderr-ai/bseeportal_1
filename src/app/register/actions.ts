@@ -35,36 +35,17 @@ export async function validateStudentId(
     return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string) {
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string) {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
-    // 1. Create the user profile
-    const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-            id: userId,
-            email,
-            name,
-            avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${name}`,
-            role: 'representative',
-            student_id: studentId
-        });
-
-    if (profileError) {
-         console.error("Error creating profile during registration:", profileError);
-         // This is a critical error, might want to handle it more gracefully
-         return;
-    }
-    
-    // 2. Update the student_ids table
-    const { error: studentIdError } = await supabase
+    const { error } = await supabase
         .from('student_ids')
         .update({ is_registered: true, user_id: userId, user_name: name })
         .eq('student_id', studentId);
 
-    if (studentIdError) {
-        console.error("Error marking student ID as registered:", studentIdError);
+    if (error) {
+        console.error("Error marking student ID as registered:", error);
         // This is a non-critical error for the user flow, but should be logged for debugging.
     }
 }
