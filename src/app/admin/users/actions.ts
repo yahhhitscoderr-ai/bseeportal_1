@@ -41,7 +41,7 @@ export async function createStudentIdAction(formData: FormData) {
             return { error: "This Student ID already exists." };
         }
         console.error("Error creating student ID:", error);
-        return { error: "An unexpected error occurred. Please try again." };
+        return { error: `Database error: ${error.message}` };
     }
 
     return { studentId };

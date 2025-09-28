@@ -94,7 +94,7 @@ export default function UserManagementPage() {
         const result = await createStudentIdAction(formData);
         
         if (result?.error) {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
+            toast({ title: "Error creating ID", description: result.error, variant: "destructive" });
         } else {
             toast({
                 title: "Student ID Created",
