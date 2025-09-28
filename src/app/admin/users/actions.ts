@@ -16,13 +16,11 @@ const studentIdSchema = z.object({
 });
 
 export async function createStudentIdAction(formData: FormData) {
-    // This action can be called by an admin or during the initial bootstrap.
-    // For the initial admin creation, we need service-level access because no user is logged in.
-    // Using the service_role key is the correct way to bypass RLS for this one-time setup.
     const cookieStore = cookies();
+    // Use service role key to bypass RLS for admin actions.
     const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!, // Use service role key for elevated privileges
+        process.env.SUPABASE_SERVICE_ROLE_KEY!, 
         {
             cookies: {
                 get(name: string) {
@@ -118,9 +116,10 @@ export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[],
 
 export async function updateUserRoleAction(userId: string, newRole: Role) {
   const cookieStore = cookies();
+  // Use service role for updating roles as well to ensure permissions.
   const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
       {
           cookies: {
               get(name: string) {
