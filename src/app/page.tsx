@@ -20,22 +20,36 @@ import { Logo } from "@/components/shared/logo"
 import { Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
-  const { user, login, loading } = useAuth()
+  const { user, login, loading, createProfileForExistingUser } = useAuth()
   const router = useRouter()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState("")
+  const [showCreateProfile, setShowCreateProfile] = React.useState(false);
 
   useEffect(() => {
     if (user) {
       router.push("/dashboard")
     }
   }, [user, router])
+  
+  const handleCreateProfile = async () => {
+    const result = await createProfileForExistingUser?.();
+    if (result?.error) {
+      setError(result.error);
+    } else {
+       setError("");
+       // Re-run login
+       await handleLogin(new Event('submit') as any);
+    }
+  }
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    setShowCreateProfile(false)
     const result = await login(email, password)
     
     if (result.error) {
@@ -43,7 +57,11 @@ export default function LoginPage() {
          setError("Invalid email or password. Please try again.")
       } else if (result.error === 'Email not confirmed') {
         setError("Your email is not verified. Please check your inbox for a verification link.");
-      } else {
+      } else if (result.error.includes('Profile not found')) {
+        setError(result.error);
+        setShowCreateProfile(true);
+      }
+      else {
         setError(result.error)
       }
     } else {
@@ -78,6 +96,11 @@ export default function LoginPage() {
                    <Button variant="link" asChild className="p-0 h-auto ml-1">
                       <Link href={`/confirm-email?email=${encodeURIComponent(email)}`}>Resend link?</Link>
                    </Button>
+                )}
+                 {showCreateProfile && (
+                  <Button variant="link" onClick={handleCreateProfile} className="p-0 h-auto ml-1">
+                    Click here to create it.
+                  </Button>
                 )}
               </div>
             )}

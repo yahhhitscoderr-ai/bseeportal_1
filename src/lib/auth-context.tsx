@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -6,7 +7,7 @@ import { User, Profile } from './types';
 import { useRouter, usePathname } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
-import { getUserProfile } from './actions';
+import { getUserProfile, createProfileForUser } from './actions';
 
 
 interface RegistrationResult {
@@ -27,6 +28,7 @@ interface AuthContextType {
   register: (email: string, password?: string, options?: { name: string }) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
+  createProfileForExistingUser?: () => Promise<{success: boolean, error?: string}>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -42,38 +44,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(user);
   }
 
+  const handleAuthStateChange = async (session: any) => {
+    if (session?.user) {
+        const profile = await getUserProfile(session.user.id);
+
+        if (profile) {
+            const appUser: User = {
+                id: profile.id,
+                name: profile.name || '',
+                email: profile.email || '',
+                avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${profile.name}`,
+                role: profile.role || 'representative',
+                bio: profile.bio || '',
+                settings: { enableAiFilter: profile.enable_ai_filter || false },
+                studentId: profile.student_id
+            };
+            setUser(appUser);
+            if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
+                router.replace('/dashboard');
+            }
+            return { success: true };
+        } else {
+             const errorMessage = `Profile not found for user ${session.user.id}.`;
+             console.error(`${errorMessage} This could be due to a database issue or a failed trigger. Logging user out.`);
+             // Don't sign out here, let the login function handle it.
+             return { success: false, error: errorMessage };
+        }
+    } else {
+        setUser(null);
+        if (pathname !== '/' && pathname !== '/register' && !pathname.startsWith('/confirm-email') && !pathname.startsWith('/admin')) {
+            router.replace('/');
+        }
+        return { success: true }; // No session, but not an error state.
+    }
+  }
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
-        if (session?.user) {
-            const profile = await getUserProfile(session.user.id);
-
-            if (profile) {
-                const appUser: User = {
-                    id: profile.id,
-                    name: profile.name || '',
-                    email: profile.email || '',
-                    avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${profile.name}`,
-                    role: profile.role || 'representative',
-                    bio: profile.bio || '',
-                    settings: { enableAiFilter: profile.enable_ai_filter || false },
-                    studentId: profile.student_id
-                };
-                setUser(appUser);
-                if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
-                    router.replace('/dashboard');
-                }
-            } else {
-                 console.error(`Profile not found for user ${session.user.id}. This could be due to a database issue or a failed trigger. Logging user out.`);
-                 await supabase.auth.signOut();
-                 setUser(null);
-            }
-        } else {
-            setUser(null);
-            if (pathname !== '/' && pathname !== '/register' && !pathname.startsWith('/confirm-email') && !pathname.startsWith('/admin')) {
-                router.replace('/');
-            }
-        }
+        await handleAuthStateChange(session);
         setLoading(false);
     });
 
@@ -81,6 +90,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         subscription.unsubscribe();
     };
   }, []);
+  
+  const createProfileForExistingUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+        return { success: false, error: "You must be logged in to create a profile." };
+    }
+    
+    const name = user.user_metadata.name || user.email?.split('@')[0] || 'New User';
+    const avatar = user.user_metadata.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
+
+    return await createProfileForUser(user.id, user.email!, name, avatar);
+  }
 
 
   const login = async (email: string, password?: string): Promise<LoginResult> => {
@@ -89,15 +110,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
         return { success: false, error: 'Password is required' };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     
     if (error) {
       setLoading(false);
       console.error("Supabase login error:", error.message);
       return { success: false, error: error.message };
     }
-    // Auth state change will handle setting user and redirecting
-    return { success: true };
+    
+    const authResult = await handleAuthStateChange(data.session);
+    setLoading(false);
+    return authResult;
   };
 
   const logout = async () => {
@@ -148,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, register, updateUser, setUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, register, updateUser, setUser, createProfileForExistingUser }}>
       {children}
     </AuthContext.Provider>
   );
