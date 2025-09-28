@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { Role } from '@/lib/types';
-import { createServerActionClient } from '@supabase/auth-helpers-nextjs';
+import { createServerActionClient, createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 
@@ -16,7 +16,10 @@ const studentIdSchema = z.object({
 });
 
 export async function createStudentIdAction(formData: FormData) {
-    const supabase = createServerActionClient({ cookies });
+    // For creating the initial admin, we need service-level access
+    // because no user is logged in yet.
+    // createServerActionClient runs in the user's context, which is anonymous here.
+    const supabase = createRouteHandlerClient({ cookies });
     
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
