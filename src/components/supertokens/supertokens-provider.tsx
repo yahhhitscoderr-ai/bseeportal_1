@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { SuperTokensWrapper } from "supertokens-auth-react";
 import SuperTokens from "supertokens-auth-react";
 import ThirdPartyEmailPassword, {
@@ -26,29 +26,19 @@ if (typeof window !== "undefined") {
           providers: [Google.init()],
         },
       }),
-      Session.init(),
+      Session.init({
+        onHandleEvent: async (context) => {
+            if (context.action === "UNAUTHORISED") {
+                // The user has been logged out, redirect them to the login page.
+                // This can happen if the session has expired, or if it was manually revoked.
+                window.location.href = "/";
+            }
+        }
+      }),
     ],
   });
 }
 
 export default function SuperTokensProvider({ children }: { children: React.ReactNode }) {
-    const router = useRouter();
-
-    useEffect(() => {
-        const onInvalidSession = async () => {
-            if (!(await Session.doesSessionExist())) {
-                router.push("/");
-            }
-        };
-
-        // Add session listener
-        const listenerId = Session.addEventListener(onInvalidSession);
-
-        return () => {
-            // Cleanup listener
-            Session.removeEventListener(listenerId);
-        };
-    }, [router]);
-
   return <SuperTokensWrapper>{children}</SuperTokensWrapper>;
 }
