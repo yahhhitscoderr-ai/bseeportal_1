@@ -2,28 +2,22 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, Profile } from './types';
+import { User } from './types';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/auth-helpers-nextjs';
+import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
 
 // Define the shape of the Auth context
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password?: string) => Promise<{ error?: string }>;
+  login: (email: string, password?: string) => Promise<{ success: boolean, error?: string }>;
   logout: () => Promise<void>;
-  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<{ error?: string }>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<{ success: boolean, error?: string }>;
   updateUser: (updatedUser: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Helper to create a Supabase client for the browser
-const createClient = () => createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 async function fetchUserProfile(supabase: SupabaseClient, supabaseUser: SupabaseUser): Promise<User | null> {
     const { data: profile, error } = await supabase
@@ -55,7 +49,7 @@ async function fetchUserProfile(supabase: SupabaseClient, supabaseUser: Supabase
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const supabase = createClient();
+    const [supabase] = useState(() => createClientComponentClient());
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const router = useRouter();
@@ -89,10 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [supabase]);
 
     const login = async (email: string, password?: string) => {
-        if (!password) return { error: "Password is required." };
+        if (!password) return { success: false, error: "Password is required." };
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) return { error: error.message };
-        return {};
+        if (error) return { success: false, error: error.message };
+        return { success: true };
     };
 
     const logout = async () => {
@@ -102,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const register = async (email: string, password?: string, options?: { name: string, studentId: string }) => {
         if (!password || !options) {
-            return { error: 'Password and options are required.' };
+            return { success: false, error: 'Password and user details are required.' };
         }
         const { name, studentId } = options;
 
@@ -113,17 +107,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 data: {
                     name,
                     student_id: studentId,
-                    role: 'student'
+                    role: 'student', // Default role
+                    bio: '',
+                    avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name}`,
+                    enable_ai_filter: false,
                 }
             }
         });
 
-        if (error) return { error: error.message };
-        if (!data.user) return { error: "Registration failed, please try again." };
+        if (error) return { success: false, error: error.message };
+        if (!data.user) return { success: false, error: "Registration failed, please try again." };
 
-        // The user profile is created via a trigger in Supabase,
-        // so onAuthStateChange will handle fetching it.
-        return {};
+        // The user profile is created via a trigger in Supabase, so onAuthStateChange will handle fetching it.
+        return { success: true };
     };
   
     const updateUser = (updatedUser: User) => {
