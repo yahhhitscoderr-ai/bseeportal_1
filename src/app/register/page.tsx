@@ -18,34 +18,23 @@ import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
-  const [studentId, setStudentId] = useState("");
-  const [pin, setPin] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { validateStudentId, register } = useAuth();
+  const { register } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
 
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    const isIdValid = await validateStudentId(studentId, pin);
-    if (!isIdValid) {
-      setError("Invalid Student ID or PIN, or ID is already registered.");
-      setLoading(false);
-      return;
-    }
-
-    const success = await register(studentId, email, name, password);
+    const success = await register(email, name, password);
     if (success) {
       // The register function now redirects to /confirm-email
     } else {
@@ -70,37 +59,6 @@ export default function RegisterPage() {
         <form onSubmit={handleRegistration}>
           <CardContent className="space-y-4">
             {error && <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm">{error}</div>}
-            <div className="space-y-2">
-              <Label htmlFor="studentId">Student ID</Label>
-              <Input
-                id="studentId"
-                placeholder="2024-0000"
-                required
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pin">PIN</Label>
-               <div className="relative">
-                <Input
-                    id="pin"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                />
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
-                    onClick={() => setShowPassword(!showPassword)}
-                >
-                    {showPassword ? <EyeOff /> : <Eye />}
-                </Button>
-              </div>
-            </div>
              <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
               <Input id="name" placeholder="John Doe" required value={name} onChange={(e) => setName(e.target.value)} />
@@ -129,7 +87,7 @@ export default function RegisterPage() {
                     {showPassword ? <EyeOff /> : <Eye />}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">You will use this to log in after approval.</p>
+              <p className="text-xs text-muted-foreground">You will use this to log in after your email is confirmed.</p>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

@@ -2,7 +2,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, StudentId } from './types';
+import { User } from './types';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -12,8 +12,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  validateStudentId: (studentId: string, pin: string) => Promise<boolean>;
-  register: (studentId: string, email: string, name: string, password?: string) => Promise<boolean>;
+  register: (email: string, name: string, password?: string) => Promise<boolean>;
   updateUser: (updatedUser: User) => void;
   supabase: SupabaseClient | null;
   setUser: (user: User | null) => void;
@@ -63,17 +62,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 settings: { enableAiFilter: profile.enable_ai_filter || false },
               });
             } else {
-                const { data: adminProfile } = await supabase.from('profiles').eq('role', 'admin').single();
-                if(adminProfile && session.user.email === adminProfile.email) {
-                    setUser({
-                        id: adminProfile.id,
-                        name: adminProfile.full_name,
-                        email: adminProfile.email,
-                        avatarUrl: adminProfile.avatar_url,
-                        role: 'admin',
-                        bio: adminProfile.bio || '',
-                        settings: { enableAiFilter: adminProfile.enable_ai_filter || false }
-                    });
+                // This might happen for admin if their profile is handled differently.
+                // Re-check for admin after a failed profile lookup
+                if (session.user.email === 'solomonjohnmark8@gmail.com') {
+                     const { data: adminProfile } = await supabase.from('profiles').eq('email', 'solomonjohnmark8@gmail.com').single();
+                     if (adminProfile) {
+                        setUser({
+                            id: adminProfile.id,
+                            name: adminProfile.full_name,
+                            email: adminProfile.email,
+                            avatarUrl: adminProfile.avatar_url,
+                            role: 'admin',
+                            bio: adminProfile.bio || '',
+                            settings: { enableAiFilter: adminProfile.enable_ai_filter || false }
+                        });
+                     } else {
+                        setUser(null)
+                     }
                 } else {
                     setUser(null);
                 }
@@ -116,7 +121,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     // Auth state change will handle setting the user
-    setLoading(false);
     return true;
   };
 
@@ -126,22 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const validateStudentId = async (studentId: string, pin: string): Promise<boolean> => {
-    const { data, error } = await supabase
-        .from('student_ids')
-        .select('*')
-        .eq('student_id', studentId)
-        .eq('pin', pin)
-        .single();
-    
-    if(error || !data){
-        return false;
-    }
-
-    return !data.is_registered;
-  };
-
-  const register = async (studentId: string, email: string, name: string, password?: string): Promise<boolean> => {
+  const register = async (email: string, name: string, password?: string): Promise<boolean> => {
     if (!password) return false;
     
     const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -172,17 +161,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
     
-    const { error: idUpdateError } = await supabase
-        .from('student_ids')
-        .update({ is_registered: true })
-        .eq('student_id', studentId);
-
-    if (idUpdateError) {
-        console.error("Error updating student id status:", idUpdateError.message);
-        // This is not ideal, as the user is created but the ID is not marked.
-        // Handle this case based on app requirements.
-    }
-    
     router.push('/confirm-email');
 
     return true;
@@ -193,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, validateStudentId, register, updateUser, supabase, setUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, register, updateUser, supabase, setUser }}>
       {children}
     </AuthContext.Provider>
   );
