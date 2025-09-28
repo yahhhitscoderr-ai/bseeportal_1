@@ -12,11 +12,9 @@ import { Role, User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { createStudentIdAction, getCombinedUserAndStudentIdData, updateUserRoleAction } from './actions';
+import { getCombinedUserAndStudentIdData, updateUserRoleAction } from './actions';
 import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
@@ -68,66 +66,21 @@ export default function UserManagementPage() {
     });
   };
 
-  const handleCreateStudentId = async (formData: FormData) => {
-    startTransition(async () => {
-      const result = await createStudentIdAction(formData);
-
-      if (result?.error) {
-        toast({ title: "Error creating ID", description: result.error, variant: "destructive" });
-      } else {
-        toast({ title: "Student ID Created", description: `ID: ${formData.get('studentId')} has been added.` });
-        fetchInitialData(); // Refetch to show the new ID
-      }
-    });
-  };
-
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <Card>
         <CardHeader>
           <CardTitle>User Management</CardTitle>
           <CardDescription>
-            Create new student IDs and manage roles for all registered users.
+            Manage roles for all registered users and view available student IDs.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={handleCreateStudentId} className="p-6 border rounded-lg bg-muted/50 mb-6">
-            <h3 className="text-lg font-medium mb-4">Create New Student ID</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end">
-              <div className="space-y-1">
-                <Label htmlFor="studentId">Student ID</Label>
-                <Input id="studentId" name="studentId" placeholder="e.g., 2024-0007" required />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="pin">PIN</Label>
-                <Input id="pin" name="pin" placeholder="e.g., 1234" required />
-              </div>
-               <div className="space-y-1">
-                <Label htmlFor="role">Role</Label>
-                <Select name="role" required>
-                    <SelectTrigger id="role">
-                        <SelectValue placeholder="Select a role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {allRoles.map(role => (
-                            <SelectItem key={role} value={role} className="capitalize">
-                                {role}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-              </div>
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Creating..." : "Create ID"}
-              </Button>
-            </div>
-          </form>
-
           <Alert className="mb-6">
             <Info className="h-4 w-4" />
             <AlertTitle>How Registration Works</AlertTitle>
             <AlertDescription>
-              First, create an available Student ID, PIN and Role. Then, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the ID/PIN you provided. Once they register, they will appear as 'Registered' in the table below with their details.
+              A student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using an available ID/PIN. Once they register, they will appear as 'Registered' in the table below with their details. You can add more IDs using a SQL script in the Supabase dashboard.
             </AlertDescription>
           </Alert>
               
@@ -160,7 +113,7 @@ export default function UserManagementPage() {
               ) : combinedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center">
-                    No Student IDs found. Create one above to get started.
+                    No Student IDs found. Use a SQL script to add them.
                   </TableCell>
                 </TableRow>
               ) : (
