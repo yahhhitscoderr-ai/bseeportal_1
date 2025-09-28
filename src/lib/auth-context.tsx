@@ -2,12 +2,13 @@
 
 
 
+
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from './types';
 import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendEmailVerification } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { app } from './firebase/client'; // Import the Firebase app instance
 
 interface AuthContextType {
@@ -15,7 +16,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  register: (email: string, name: string, password?: string) => Promise<boolean>;
+  register: (email: string, name: string, password?: string) => Promise<User | null>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
 }
@@ -101,17 +102,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const register = async (email: string, name: string, password?: string): Promise<boolean> => {
-    if (!password) return false;
+  const register = async (email: string, name: string, password?: string): Promise<User | null> => {
+    if (!password) return null;
     
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(userCredential.user, { displayName: name });
       await sendEmailVerification(userCredential.user);
-      await signOut(auth); // Sign out the user immediately after registration
-      return true;
+      
+      const newUser: User = {
+          id: userCredential.user.uid,
+          name: name,
+          email: email,
+          avatarUrl: 'https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc1ODkwMDczMHww&ixlib=rb-4.1.0&q=80&w=1080',
+          role: 'representative',
+          bio: '',
+          settings: { enableAiFilter: false },
+      };
+
+      await signOut(auth);
+      return newUser;
     } catch (error) {
         console.error("Error during sign up:", error);
-        return false;
+        return null;
     }
   };
   
@@ -131,7 +144,5 @@ export const useAuth = (): AuthContextType => {
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-  // This is a hack to get around the fact that we don't have a supabase client anymore
-  // @ts-ignore
-  return {...context, supabase: null };
+  return context;
 };

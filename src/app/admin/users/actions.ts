@@ -2,12 +2,7 @@
 "use server";
 
 import { z } from 'zod';
-import fs from 'fs/promises';
-import path from 'path';
-
-// This is a mock implementation. In a real app, you would use a database.
-// For demonstration, we are reading and writing to the data.ts file.
-// This is NOT recommended for production use.
+import { createClient } from '@/lib/supabase/server';
 
 const studentIdSchema = z.object({
   studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
@@ -15,6 +10,8 @@ const studentIdSchema = z.object({
 });
 
 export async function createStudentIdAction(formData: FormData) {
+    const supabase = createClient();
+
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
         pin: formData.get('pin'),
@@ -26,14 +23,18 @@ export async function createStudentIdAction(formData: FormData) {
 
     const { studentId, pin } = validatedFields.data;
 
-    // This is now a mock implementation since we moved to Firebase
-    console.log(`(Mock) Creating Student ID: ${studentId} with PIN: ${pin}`);
+    const { error } = await supabase
+      .from('student_ids')
+      .insert([
+        { student_id: studentId, pin: pin, is_registered: false },
+      ]);
 
-    // In a real Firebase app, you might store this in Firestore or Realtime Database.
-    // For now, we'll just simulate success.
-
-    if (studentId.includes('exists')) {
-      return { error: "This Student ID already exists." };
+    if (error) {
+        if (error.code === '23505') { // Unique violation
+            return { error: "This Student ID already exists." };
+        }
+        console.error("Error creating student ID:", error);
+        return { error: "An unexpected error occurred. Please try again." };
     }
 
     return { studentId };

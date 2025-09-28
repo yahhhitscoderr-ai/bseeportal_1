@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from 'react';
-import { allRoles, users as initialUsers, studentIds as initialStudentIds } from "@/lib/data";
+import { useEffect, useState, useTransition } from 'react';
+import { allRoles, users as initialUsers } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { createStudentIdAction } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
+import { createClient } from '@/lib/supabase/client';
 
 const getInitials = (name: string) => {
     if (!name) return 'U';
@@ -24,9 +25,34 @@ const getInitials = (name: string) => {
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>(initialUsers);
-  const [studentIds, setStudentIds] = useState<StudentId[]>(initialStudentIds);
+  const [studentIds, setStudentIds] = useState<StudentId[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadingStudentIds, setLoadingStudentIds] = useState(true);
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const supabase = createClient();
+
+  const fetchInitialData = async () => {
+        setLoadingStudentIds(true);
+        const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
+        if(studentIdsError) {
+            console.error('Error fetching student IDs:', studentIdsError);
+            toast({ title: "Error", description: "Could not fetch student IDs. You may need to enable Row Level Security (RLS) for the 'student_ids' table.", variant: "destructive", duration: 10000 });
+        } else {
+            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
+                studentId: id.student_id,
+                pin: id.pin,
+                isRegistered: id.is_registered
+            }));
+            setStudentIds(mappedStudentIds);
+        }
+        setLoadingStudentIds(false);
+  }
+
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
       // This is a mock implementation. In a real app, you'd update this in your database.
@@ -42,25 +68,20 @@ export default function UserManagementPage() {
   };
 
   const handleCreateStudentId = async (formData: FormData) => {
-      const studentId = formData.get('studentId') as string;
-      const pin = formData.get('pin') as string;
-
-      if (!studentId || !pin) {
-          toast({ title: "Error", description: "Student ID and PIN cannot be empty.", variant: "destructive" });
-          return;
-      }
-      
-      const newId: StudentId = { studentId, pin, isRegistered: false };
-      
-      setStudentIds(currentIds => [...currentIds, newId]);
-      
-      toast({
-          title: "Student ID Created (Mock)",
-          description: `ID: ${studentId}`
+      startTransition(async () => {
+        const result = await createStudentIdAction(formData);
+        
+        if (result?.error) {
+            toast({ title: "Error", description: result.error, variant: "destructive" });
+        } else {
+            toast({
+                title: "Student ID Created",
+                description: `ID: ${formData.get('studentId')}`
+            });
+            // Refresh the list
+            fetchInitialData();
+        }
       });
-
-      // Here you would typically revalidate the path or fetch new data
-      // For now, we are just updating local state.
   };
 
   return (
@@ -151,7 +172,9 @@ export default function UserManagementPage() {
                             <Label htmlFor="pin">PIN</Label>
                             <Input id="pin" name="pin" placeholder="e.g., 1234" required />
                         </div>
-                        <Button type="submit" className="w-full">Create ID</Button>
+                        <Button type="submit" className="w-full" disabled={isPending}>
+                            {isPending ? "Creating..." : "Create ID"}
+                        </Button>
                     </CardContent>
                 </form>
             </Card>
@@ -169,17 +192,27 @@ export default function UserManagementPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {studentIds.map((id) => (
-                                <TableRow key={id.studentId}>
-                                    <TableCell>{id.studentId}</TableCell>
-                                    <TableCell className="font-mono">{id.pin}</TableCell>
-                                    <TableCell>
-                                        <Badge variant={id.isRegistered ? "secondary" : "default"}>
-                                            {id.isRegistered ? 'Registered' : 'Available'}
-                                        </Badge>
-                                    </TableCell>
+                            {loadingStudentIds ? (
+                                Array.from({ length: 3 }).map((_, i) => (
+                                <TableRow key={i}>
+                                    <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-6 w-16" /></TableCell>
+                                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
                                 </TableRow>
-                            ))}
+                                ))
+                            ) : (
+                                studentIds.map((id) => (
+                                    <TableRow key={id.studentId}>
+                                        <TableCell>{id.studentId}</TableCell>
+                                        <TableCell className="font-mono">{id.pin}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={id.isRegistered ? "secondary" : "default"}>
+                                                {id.isRegistered ? 'Registered' : 'Available'}
+                                            </Badge>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>

@@ -20,6 +20,7 @@ import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { validateStudentId } from "./actions";
+import { markStudentIdAsRegistered } from "./actions";
 
 export default function RegisterPage() {
   const [step, setStep] = useState(1); // 1 for validation, 2 for registration
@@ -62,13 +63,14 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    const registrationSuccess = await register(email, name, password);
+    const newUser = await register(email, name, password);
 
-    if (!registrationSuccess) {
+    if (!newUser) {
       setRegistrationError("Registration failed. The email may already be in use or an error occurred.");
       setIsRegistering(false);
     } else {
-        // On successful registration, redirect to a confirmation page
+        // Mark the student ID as registered in the background
+        await markStudentIdAsRegistered(studentId, newUser);
         router.push('/confirm-email');
     }
   };
@@ -175,5 +177,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-
-
