@@ -9,6 +9,8 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
     
+    // The RLS policy on the 'profiles' table should allow users to update their own profile.
+    // The policy should look like: (uid() = id) for UPDATE
     try {
         const { error } = await supabase
             .from('profiles')
@@ -17,11 +19,13 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
 
         if (error) {
             console.error("Error updating avatar in DB:", error);
-            return { success: false, error: "Database error: Could not save the new avatar. Please check your Row Level Security policies in Supabase." };
+            // This error message is more specific for the user.
+            return { success: false, error: `Database error: Could not save the new avatar. Please check your Row Level Security policies in Supabase for the 'profiles' table to ensure users can update their own profile.` };
         }
 
         revalidatePath('/profile');
-        revalidatePath('/dashboard');
+        revalidatePath('/dashboard'); // Revalidate dashboard to show new avatar in header
+        revalidatePath('/messenger'); // Revalidate messenger
         
         return { success: true };
     } catch (e: any) {
