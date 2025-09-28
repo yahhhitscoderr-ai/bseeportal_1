@@ -96,7 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const profile = await getProfileFromDb(response.user);
         if (profile) {
             setUser(profile);
-            router.push("/dashboard");
             return { success: true };
         } else {
             return { success: false, error: "Login successful, but profile not found." };
@@ -152,7 +151,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             console.log(`User ${response.user.id} signed up. You should now mark studentId ${studentId} as registered.`);
 
             setUser(newUser);
-            router.push("/dashboard");
             return {};
         } else if (response.status === "FIELD_ERROR") {
              const emailError = response.formFields.find(f => f.id === "email")?.error;

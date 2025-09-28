@@ -40,10 +40,11 @@ export default function LoginPage() {
     setIsSubmitting(true);
     const result = await login(email, password)
     
-    if (!result.success) {
+    if (result.success) {
+       router.push("/dashboard");
+    } else {
        setError(result.error || 'An unknown error occurred.')
     }
-    // On success, the useEffect will handle the redirect.
     setIsSubmitting(false);
   }
 
