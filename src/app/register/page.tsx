@@ -77,6 +77,10 @@ export default function RegisterPage() {
         setRegistrationError(result.error);
         setIsRegistering(false);
     } else {
+        toast({
+            title: "Registration successful!",
+            description: "Please check your email to confirm your account.",
+        });
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     }
   };
@@ -183,4 +187,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-

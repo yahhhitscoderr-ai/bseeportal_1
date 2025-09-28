@@ -19,7 +19,6 @@ import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 import { ArrowLeft, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { createStudentIdAction } from "../users/actions";
 
 const ADMIN_ID = "ADMIN-001";
 const ADMIN_PIN = "001-ABC";
@@ -64,8 +63,6 @@ function AdminRegisterPageContents() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    // The ADMIN-001 / 001-ABC record should already exist in the database manually.
-    // We will now skip trying to create it and just register the user.
     const result = await register(email, password, { name, studentId: ADMIN_ID, role: 'admin' });
 
     if (result.error) {

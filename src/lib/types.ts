@@ -75,7 +75,7 @@ export interface Fund {
 }
 
 export interface Activity {
-    id: string;
+    id:string;
     name: string;
     date: string;
     description: string;
@@ -85,6 +85,7 @@ export interface Activity {
 export interface Profile {
   id: string; // This is the UUID from auth.users
   name: string;
+  email: string;
   role: Role;
   bio?: string;
   avatar_url?: string;

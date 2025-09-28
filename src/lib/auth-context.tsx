@@ -2,7 +2,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from './types';
+import { User, Role } from './types';
 import { useRouter } from 'next/navigation';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import type { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
@@ -13,7 +13,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<{ success: boolean, error?: string }>;
   logout: () => Promise<void>;
-  register: (email: string, password?: string, options?: { name: string, studentId: string, role: string }) => Promise<{ success: boolean, error?: string }>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string, role: Role }) => Promise<{ success: boolean, error?: string }>;
   updateUser: (updatedUser: User) => void;
 }
 
@@ -35,7 +35,7 @@ async function fetchUserProfile(supabase: SupabaseClient, supabaseUser: Supabase
         return {
             id: profile.id,
             name: profile.name,
-            email: profile.email!,
+            email: profile.email,
             avatarUrl: profile.avatar_url,
             role: profile.role,
             bio: profile.bio,
@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.push('/');
     };
 
-    const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: string }) => {
+    const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: Role }) => {
         if (!password || !options) {
             return { success: false, error: 'Password and user details are required.' };
         }
@@ -112,12 +112,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     name,
                     student_id: studentId,
                     role,
-                    avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name}`,
+                    avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name.split(' ').join('%20')}`,
                 }
             }
         });
 
         if (error) return { success: false, error: error.message };
+        
+        // The trigger will now handle creating the profile and updating the student_ids table.
         
         return { success: true };
     };
