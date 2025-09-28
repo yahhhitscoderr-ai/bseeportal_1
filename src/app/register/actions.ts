@@ -38,6 +38,7 @@ export async function validateStudentId(
 export async function markStudentIdAsRegistered(studentId: string, user: User) {
     const supabase = createClient();
     
+    // Update the student_ids table to mark it as registered and link it to the new user's ID and name.
     const { error } = await supabase
         .from('student_ids')
         .update({ is_registered: true, user_id: user.id, user_name: user.name })
@@ -45,6 +46,6 @@ export async function markStudentIdAsRegistered(studentId: string, user: User) {
 
     if (error) {
         console.error("Error marking student ID as registered:", error);
-        // This is a non-critical error for the user flow, but should be logged.
+        // This is a non-critical error for the user flow, but should be logged for debugging.
     }
 }
