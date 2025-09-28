@@ -267,3 +267,4 @@ export default function UserManagementPage() {
       </Tabs>
     </div>
   );
+}
