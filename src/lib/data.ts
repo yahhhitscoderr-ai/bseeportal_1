@@ -51,7 +51,7 @@ export const users: User[] = [
       name: 'Admin User',
       email: 'solomonjohnmark8@gmail.com',
       role: 'admin',
-      avatarUrl: findImage('avatar-admin'),
+      avatarUrl: "https://res.cloudinary.com/dichfnv5d/image/upload/v1759060852/gh8xei6mbr2idiasn0gb.png",
       bio: 'Campus administrator. Here to help manage the platform and ensure a safe environment for all.',
       settings: { enableAiFilter: true }
     },
