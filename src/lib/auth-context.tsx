@@ -58,6 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
             setLoading(true);
             if (session?.user) {
+                // Wait a moment for the trigger to complete before fetching.
+                await new Promise(res => setTimeout(res, 500));
                 const profile = await fetchUserProfile(supabase, session.user);
                 setUser(profile);
             } else {
@@ -80,14 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => {
             subscription.unsubscribe();
         };
-    }, [supabase, router]);
+    }, [supabase]);
 
     const login = async (email: string, password?: string) => {
         if (!password) return { success: false, error: "Password is required." };
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) return { success: false, error: error.message };
         // On successful login, the onAuthStateChange listener will handle fetching the user profile and updating the state.
-        // We can then redirect.
         router.push('/dashboard');
         return { success: true };
     };
@@ -104,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const { name, studentId, role } = options;
 
+        // The trigger will handle creating the profile. We just pass the metadata.
         const { data, error } = await supabase.auth.signUp({
             email,
             password,
@@ -111,15 +113,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 data: {
                     name,
                     student_id: studentId,
-                    role,
+                    role: role,
                     avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${name.split(' ').join('%20')}`,
                 }
             }
         });
 
-        if (error) return { success: false, error: error.message };
+        if (error) {
+             console.error("Registration error:", error);
+             return { success: false, error: "Failed to create user on the server." };
+        }
         
-        // The trigger will now handle creating the profile and updating the student_ids table.
+        if (!data.session && data.user) {
+            // This happens when email confirmation is required.
+            return { success: true };
+        }
         
         return { success: true };
     };
