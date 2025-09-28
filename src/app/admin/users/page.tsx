@@ -54,7 +54,13 @@ export default function UserManagementPage() {
             console.error('Error fetching users:', usersResult.error);
             toast({ title: "Error", description: usersResult.error, variant: "destructive" });
         } else {
-            setUsers(usersResult.users || []);
+            // Ensure student_id is added to the user profile from the student_ids list
+            const studentIdMap = new Map( (studentIdsResult.studentIds || []).map(sid => [sid.userId, sid.studentId]) );
+            const usersWithStudentId = (usersResult.users || []).map(user => ({
+                ...user,
+                student_id: user.student_id || studentIdMap.get(user.id)
+            }));
+            setUsers(usersWithStudentId);
         }
         
         setLoadingStudentIds(false);
@@ -138,7 +144,7 @@ export default function UserManagementPage() {
                     </TableHeader>
                     <TableBody>
                     {loadingUsers ? (
-                        Array.from({length: 5}).map((_, i) => (
+                        Array.from({length: 3}).map((_, i) => (
                             <TableRow key={i}>
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
@@ -147,6 +153,12 @@ export default function UserManagementPage() {
                                 <TableCell><Skeleton className="h-10 w-40" /></TableCell>
                             </TableRow>
                         ))
+                    ) : users.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={5} className="h-24 text-center">
+                                No users found.
+                            </TableCell>
+                        </TableRow>
                     ) : (
                         users.map(user => (
                             <TableRow key={user.id}>
@@ -261,3 +273,5 @@ export default function UserManagementPage() {
       </Tabs>
     </div>
   );
+
+    

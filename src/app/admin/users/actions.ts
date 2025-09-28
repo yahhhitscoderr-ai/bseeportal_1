@@ -72,11 +72,35 @@ export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[],
 export async function getAllUsersAction(): Promise<{ users?: any[], error?: string }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
-    const { data, error } = await supabase.from('profiles').select('*');
+
+    // Join with student_ids to get student_id for each profile
+    const { data, error } = await supabase
+        .from('profiles')
+        .select(`
+            *,
+            student_ids (
+                student_id
+            )
+        `);
 
     if (error) {
         console.error('Error fetching users:', error);
         return { error: 'Could not fetch users.' };
     }
-    return { users: data };
+
+    const users = data.map(profile => {
+        // The result from the join will be an array, but it should only have one item
+        // if the relationship is one-to-one (profiles.id to student_ids.user_id)
+        const studentIdEntry = Array.isArray(profile.student_ids) ? profile.student_ids[0] : profile.student_ids;
+        
+        return {
+            ...profile,
+            student_id: studentIdEntry?.student_id || null
+        }
+    })
+
+
+    return { users };
 }
+
+    
