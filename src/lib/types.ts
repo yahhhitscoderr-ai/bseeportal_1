@@ -31,7 +31,7 @@ export interface StudentId {
   isRegistered: boolean;
   userId?: string | null;
   userName?: string | null;
-  role?: Role;
+  // Role is not part of student_ids table
 }
 
 export type PostType = 'announcement' | 'assignment' | 'project' | 'reminder' | 'event';
@@ -83,7 +83,6 @@ export interface Activity {
 
 export interface Profile {
   id: string;
-  student_id?: string;
   name?: string;
   email?: string;
   role?: Role;
