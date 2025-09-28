@@ -62,18 +62,14 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    // Here you would also update the student ID to be 'isRegistered: true'
     const registrationSuccess = await register(email, name, password);
 
     if (!registrationSuccess) {
       setRegistrationError("Registration failed. The email may already be in use or an error occurred.");
       setIsRegistering(false);
     } else {
-        toast({
-            title: "Registration Successful",
-            description: "Welcome! You are now being redirected.",
-        });
-        // The auth context will redirect to the dashboard on user state change.
+        // On successful registration, redirect to a confirmation page
+        router.push('/confirm-email');
     }
   };
 
@@ -179,4 +175,5 @@ export default function RegisterPage() {
     </div>
   );
 }
+
 

@@ -38,7 +38,7 @@ export default function LoginPage() {
     setError("")
     const success = await login(email, password)
     if (!success) {
-      setError("Invalid email or password. Please try again.")
+      setError("Invalid email or password, or email not verified. Please try again.")
     } else {
       // The redirect to /dashboard will happen in the useEffect
       // or if the user is an admin, they can navigate via the UI

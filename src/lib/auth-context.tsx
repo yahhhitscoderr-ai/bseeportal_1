@@ -1,12 +1,13 @@
 
 
 
+
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from './types';
 import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendEmailVerification } from 'firebase/auth';
 import { app } from './firebase/client'; // Import the Firebase app instance
 
 interface AuthContextType {
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      if (firebaseUser) {
+      if (firebaseUser && firebaseUser.emailVerified) {
         // For now, we'll create a mock user object.
         // In a real app, you would fetch the user's profile from a database like Firestore.
         const userProfile: User = {
@@ -81,8 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
     }
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      // Auth state change will handle setting the user
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      if (!userCredential.user.emailVerified) {
+        await signOut(auth); // Sign out user if email is not verified
+        return false;
+      }
       return true;
     } catch (error) {
       console.error("Firebase login error:", error);
@@ -101,9 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!password) return false;
     
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      // You can update the user's profile with the name here if you wish
-      router.push('/dashboard'); // Or to a confirmation page
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(userCredential.user);
+      await signOut(auth); // Sign out the user immediately after registration
       return true;
     } catch (error) {
         console.error("Error during sign up:", error);
