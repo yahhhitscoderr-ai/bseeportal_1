@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { allRoles } from "@/lib/data";
+import { allRoles, users as mockUsers, studentIds as mockStudentIds } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,8 +48,9 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
     if (error) {
        toast({
         title: "Error creating Student ID",
-        description: error.message,
-        variant: "destructive"
+        description: "This likely means you need to enable Row Level Security (RLS) for the 'student_ids' table in your Supabase project and create a policy that allows authenticated users to insert.",
+        variant: "destructive",
+        duration: 10000
       });
     } else {
       const newId: StudentId = { studentId: data.student_id, pin: data.pin, isRegistered: data.is_registered };
@@ -89,59 +90,11 @@ function CreateStudentIdForm({ onStudentIdCreated }: { onStudentIdCreated: (newI
 }
 
 export default function UserManagementPage() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [studentIds, setStudentIds] = useState<StudentId[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [studentIds, setStudentIds] = useState<StudentId[]>(mockStudentIds);
+  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const { supabase } = useAuth();
-
-
-  useEffect(() => {
-    const fetchInitialData = async () => {
-        if (!supabase) return;
-        setLoading(true);
-
-        const usersPromise = supabase.from('profiles').select('*');
-        const studentIdsPromise = supabase.from('student_ids').select('*').order('student_id');
-
-        const [
-            { data: usersData, error: usersError }, 
-            { data: studentIdsData, error: studentIdsError }
-        ] = await Promise.all([usersPromise, studentIdsPromise]);
-        
-        if (usersError) {
-            console.error('Error fetching users:', usersError);
-            toast({ title: "Error", description: "Could not fetch users.", variant: "destructive" });
-        } else {
-             const mappedUsers: User[] = usersData.map(u => ({
-                id: u.id,
-                name: u.full_name,
-                email: u.email,
-                avatarUrl: u.avatar_url,
-                role: u.role || 'representative',
-                bio: u.bio || '',
-                settings: { enableAiFilter: u.enable_ai_filter || false }
-            }));
-            setUsers(mappedUsers);
-        }
-
-        if(studentIdsError) {
-            console.error('Error fetching student IDs:', studentIdsError);
-            toast({ title: "Error", description: "Could not fetch student IDs.", variant: "destructive" });
-        } else {
-            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
-                studentId: id.student_id,
-                pin: id.pin,
-                isRegistered: id.is_registered
-            }));
-            setStudentIds(mappedStudentIds);
-        }
-
-        setLoading(false);
-    };
-    fetchInitialData();
-  }, [supabase, toast]);
-
 
   const handleRoleChange = async (userId: string, newRole: Role) => {
     if(!supabase) return;
@@ -150,7 +103,7 @@ export default function UserManagementPage() {
     if(error){
         toast({
             title: "Error updating role",
-            description: error.message,
+            description: "You may need to configure RLS policies on the 'profiles' table in Supabase.",
             variant: "destructive"
         });
     } else {

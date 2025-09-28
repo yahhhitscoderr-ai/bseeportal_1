@@ -20,7 +20,7 @@ export const users: User[] = [
     {
       id: '5',
       name: 'Admin User',
-      email: 'solomonjohnmark8@gmmail.com',
+      email: 'solomonjohnmark8@gmail.com',
       role: 'admin',
       avatarUrl: imageMap['avatar-admin'],
       bio: 'Campus administrator. Here to help manage the platform and ensure a safe environment for all.',
