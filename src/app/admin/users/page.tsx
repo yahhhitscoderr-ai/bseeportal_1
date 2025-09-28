@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState, useTransition } from 'react';
@@ -16,6 +17,8 @@ import { createStudentIdAction, getStudentIdsAction, getAllUsersAction } from '.
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { createClient } from '@/lib/supabase/client';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
 
 const getInitials = (name: string) => {
     if (!name) return 'U';
@@ -105,13 +108,22 @@ export default function UserManagementPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold font-headline">User Management</h1>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+      <div>
+        <h1 className="text-3xl font-bold font-headline">User Management</h1>
+        <p className="text-muted-foreground">Manage user roles and pre-registered student IDs.</p>
+      </div>
+
+      <Tabs defaultValue="users" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="users">Users</TabsTrigger>
+          <TabsTrigger value="student-ids">Student IDs</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="users">
             <Card>
                 <CardHeader>
-                <CardTitle>All Users</CardTitle>
+                <CardTitle>All Registered Users</CardTitle>
+                <CardDescription>View and manage roles for all registered users in the system.</CardDescription>
                 </CardHeader>
                 <CardContent>
                 <Table>
@@ -177,89 +189,90 @@ export default function UserManagementPage() {
                 </Table>
                 </CardContent>
             </Card>
-        </div>
+        </TabsContent>
+        
+        <TabsContent value="student-ids">
+          <Card>
+            <CardHeader>
+              <CardTitle>Manage Student IDs</CardTitle>
+              <CardDescription>
+                Add new student IDs for pre-registration and view the status of existing ones.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form action={handleCreateStudentId} className="p-6 border rounded-lg bg-muted/50 mb-6">
+                  <h3 className="text-lg font-medium mb-2">Create New Student ID</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                      <div className="space-y-1">
+                          <Label htmlFor="studentId">Student ID</Label>
+                          <Input id="studentId" name="studentId" placeholder="e.g., 2024-0007" required />
+                      </div>
+                       <div className="space-y-1">
+                          <Label htmlFor="pin">PIN</Label>
+                          <Input id="pin" name="pin" placeholder="e.g., 1234" required />
+                      </div>
+                      <div className="space-y-1">
+                          <Label htmlFor="role">Role</Label>
+                          <Select name="role" defaultValue="representative" required>
+                              <SelectTrigger>
+                                  <SelectValue placeholder="Select a role" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  {allRoles.map(role => (
+                                  <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
+                                      {role}
+                                  </SelectItem>
+                                  ))}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
+                          {isPending ? "Creating..." : "Create ID"}
+                      </Button>
+                  </div>
+              </form>
+              
+              <Separator className="my-6" />
 
-        <div className="space-y-6">
-             <Card>
-                <CardHeader>
-                    <CardTitle>Create New Student ID</CardTitle>
-                    <CardDescription>Add a new student ID, PIN, and role for pre-registration.</CardDescription>
-                </CardHeader>
-                <form action={handleCreateStudentId}>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-1">
-                            <Label htmlFor="studentId">Student ID</Label>
-                            <Input id="studentId" name="studentId" placeholder="e.g., 2024-0007" required />
-                        </div>
-                         <div className="space-y-1">
-                            <Label htmlFor="pin">PIN</Label>
-                            <Input id="pin" name="pin" placeholder="e.g., 1234" required />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="role">Role</Label>
-                            <Select name="role" defaultValue="representative" required>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a role" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {allRoles.map(role => (
-                                    <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
-                                        {role}
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <Button type="submit" className="w-full" disabled={isPending}>
-                            {isPending ? "Creating..." : "Create ID"}
-                        </Button>
-                    </CardContent>
-                </form>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Manage Student IDs</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Student ID</TableHead>
-                                <TableHead>PIN</TableHead>
-                                <TableHead>Role</TableHead>
-                                <TableHead>Status</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loadingStudentIds ? (
-                                Array.from({ length: 3 }).map((_, i) => (
-                                <TableRow key={i}>
-                                    <TableCell><Skeleton className="h-6 w-24" /></TableCell>
-                                    <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                                </TableRow>
-                                ))
-                            ) : (
-                                studentIds.map((id) => (
-                                    <TableRow key={id.studentId}>
-                                        <TableCell>{id.studentId}</TableCell>
-                                        <TableCell className="font-mono">{id.pin}</TableCell>
-                                        <TableCell className="capitalize">{id.role || 'N/A'}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={id.isRegistered ? "secondary" : "default"}>
-                                                {id.isRegistered ? 'Registered' : 'Available'}
-                                            </Badge>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        </div>
-      </div>
+              <h3 className="text-lg font-medium mb-4">Available & Registered IDs</h3>
+              <Table>
+                  <TableHeader>
+                      <TableRow>
+                          <TableHead>Student ID</TableHead>
+                          <TableHead>PIN</TableHead>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Status</TableHead>
+                      </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                      {loadingStudentIds ? (
+                          Array.from({ length: 3 }).map((_, i) => (
+                          <TableRow key={i}>
+                              <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                              <TableCell><Skeleton className="h-6 w-16" /></TableCell>
+                              <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                              <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                          </TableRow>
+                          ))
+                      ) : (
+                          studentIds.map((id) => (
+                              <TableRow key={id.studentId}>
+                                  <TableCell className="font-mono">{id.studentId}</TableCell>
+                                  <TableCell className="font-mono">{id.pin}</TableCell>
+                                  <TableCell className="capitalize">{id.role || 'N/A'}</TableCell>
+                                  <TableCell>
+                                      <Badge variant={id.isRegistered ? "secondary" : "default"}>
+                                          {id.isRegistered ? 'Registered' : 'Available'}
+                                      </Badge>
+                                  </TableCell>
+                              </TableRow>
+                          ))
+                      )}
+                  </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
-}
