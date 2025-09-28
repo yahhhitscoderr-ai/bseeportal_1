@@ -65,6 +65,7 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
             const result = await uploadAvatarAction(formData);
 
              if (result.success && result.url) {
+                // The user object in context needs to be updated with the new URL
                 if (user) {
                     updateUser({ ...user, avatarUrl: result.url });
                 }
@@ -79,13 +80,14 @@ export function AvatarGallery({ isOpen, onOpenChange }: AvatarGalleryProps) {
                     imageUrl: result.url,
                     imageHint: 'uploaded avatar'
                 };
+                 // Add the new avatar to the gallery and select it
                 setAvatarImages(prev => [newAvatar, ...prev.filter(img => img.id !== 'current-user-avatar' && !img.id.startsWith('uploaded-'))]);
                 setSelectedAvatar(result.url);
                 onOpenChange(false); // Close dialog on successful upload
             } else {
                 toast({
                     title: "Upload Failed",
-                    description: result.error || "An unknown error occurred.",
+                    description: result.error || "An unknown error occurred. Please check the file type and size.",
                     variant: "destructive",
                 });
             }

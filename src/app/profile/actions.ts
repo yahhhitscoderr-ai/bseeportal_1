@@ -26,6 +26,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
 export async function uploadAvatarAction(formData: FormData): Promise<{success: boolean, error?: string, url?: string}> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
+    
     const file = formData.get('avatar') as File;
     const userId = formData.get('userId') as string;
 
@@ -37,7 +38,8 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     const fileName = `${userId}/${Date.now()}.${fileExt}`;
 
     try {
-        const { error: uploadError } = await supabase.storage
+        // Attempt to upload the file to Supabase Storage
+        const { data: uploadData, error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(fileName, file);
 
@@ -46,29 +48,35 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
             throw uploadError;
         }
         
-        const { data } = supabase.storage
+        // Get the public URL for the newly uploaded file
+        const { data: urlData } = supabase.storage
           .from('avatars')
           .getPublicUrl(fileName);
 
-        if (!data.publicUrl) {
+        if (!urlData.publicUrl) {
              return { success: false, error: "Could not get public URL for avatar." };
         }
         
+        const publicUrl = urlData.publicUrl;
+        
+        // Update the user's profile with the new avatar URL
         const { error: updateError } = await supabase
             .from('profiles')
-            .update({ avatar_url: data.publicUrl })
+            .update({ avatar_url: publicUrl })
             .eq('id', userId);
 
         if (updateError) {
             throw updateError;
         }
         
+        // Revalidate paths to show the new avatar immediately
         revalidatePath('/profile');
         revalidatePath('/dashboard');
-        return { success: true, url: data.publicUrl };
+        
+        return { success: true, url: publicUrl };
 
     } catch (error: any) {
-        console.error("Avatar Upload Failed:", error);
+        console.error("Avatar Upload Server Action Failed:", error);
         // Return a serializable, user-friendly error message
         return { success: false, error: `Upload failed: ${error.message}` };
     }
