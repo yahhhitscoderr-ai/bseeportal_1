@@ -62,7 +62,6 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    // Pass studentId in the metadata during registration
     const result = await register(email, password, { name, studentId });
 
     if (result.error) {
@@ -73,7 +72,6 @@ export default function RegisterPage() {
         }
       setIsRegistering(false);
     } else {
-        // This case handles when signup is successful, which means email confirmation is required.
         router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
     }
   };

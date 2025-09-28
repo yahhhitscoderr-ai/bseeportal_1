@@ -6,7 +6,8 @@ import { User, Profile } from './types';
 import { useRouter } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
-import { getUserProfile, createProfileForUser as createProfileServerAction } from './actions';
+import { getUserProfile } from './actions';
+import { markStudentIdAsRegistered } from '@/app/register/actions';
 
 
 interface RegistrationResult {
@@ -30,28 +31,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-async function createProfileForUser(supabaseUser: SupabaseUser): Promise<Profile | null> {
-    const name = supabaseUser.raw_app_meta_data?.name || supabaseUser.email?.split('@')[0] || 'New User';
-    const avatar_url = supabaseUser.raw_app_meta_data?.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`;
-    const studentId = supabaseUser.raw_app_meta_data?.studentId;
-
-    const { success, error, profile } = await createProfileServerAction(
-      supabaseUser.id,
-      supabaseUser.email!,
-      name,
-      avatar_url,
-      studentId
-    );
-
-    if (error) {
-      console.error("Error creating profile automatically:", error);
-      return null;
-    }
-
-    return profile || null;
-}
-
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
@@ -81,15 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session?.user) {
         let profile = await getUserProfile(session.user.id);
         
-        if (!profile) {
-            console.log(`Profile not found for user ${session.user.id}. Attempting to create one.`);
-            profile = await createProfileForUser(session.user);
-        }
-
         if (profile) {
             setUser(mapProfileToUser(profile));
         } else {
-             console.error(`Failed to get or create a profile for user ${session.user.id}. Logging out.`);
+             // This case should ideally not be hit with the new robust registration flow
+             console.error(`Profile not found for user ${session.user.id} and could not be created. Logging out.`);
              await supabase.auth.signOut();
              setUser(null);
         }
@@ -102,12 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
         if (event === 'SIGNED_IN') {
-             // This event fires on login, let's re-fetch the user and profile
             await handleAuthStateChange(session);
         } else if (event === 'SIGNED_OUT') {
             setUser(null);
         } else if (session) {
-             // For initial load and token refreshes
             await handleAuthStateChange(session);
         } else {
             setUser(null);
@@ -138,10 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         if (error) {
           console.error("Supabase login error:", error.message);
+          if (error.message === 'Email not confirmed') {
+            router.push(`/confirm-email?email=${encodeURIComponent(email)}`);
+            return { success: false, error: error.message };
+          }
           return { success: false, error: error.message };
         }
         
-        // onAuthStateChange will handle setting the user, so we just return success
         return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
@@ -162,13 +138,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const credentials: SignUpWithPasswordCredentials = {
       email,
       password,
-      options: {
-        data: {
-          name: options?.name,
-          avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${options?.name}`,
-          studentId: options?.studentId,
-        }
-      }
     };
 
     const { data, error } = await supabase.auth.signUp(credentials);
@@ -178,8 +147,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { user: null, error: error.message };
     }
     
-    // The profile will be created automatically by the onAuthStateChange listener
-    // after the user confirms their email and logs in for the first time.
+    if (data.user && options) {
+      await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
+    }
+    
     return { user: data.user };
   };
   
