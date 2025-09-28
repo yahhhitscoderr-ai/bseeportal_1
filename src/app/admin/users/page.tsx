@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { allRoles } from "@/lib/data";
+import { allRoles, studentIds as initialStudentIds, users as initialUsers } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,22 +26,22 @@ const getInitials = (name: string) => {
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [studentIds, setStudentIds] = useState<StudentId[]>([]);
+  const [studentIds, setStudentIds] = useState<StudentId[]>(initialStudentIds);
   const [loadingUsers, setLoadingUsers] = useState(true);
-  const [loadingStudentIds, setLoadingStudentIds] = useState(true);
+  const [loadingStudentIds, setLoadingStudentIds] = useState(false); // No initial loading from DB
   const { toast } = useToast();
   const { supabase } = useAuth();
 
   useEffect(() => {
-    async function fetchInitialData() {
+    async function fetchUsers() {
         if (!supabase) return;
 
-        // Fetch Users
         setLoadingUsers(true);
         const { data: usersData, error: usersError } = await supabase.from('profiles').select('*');
         if (usersError) {
             console.error('Error fetching users:', usersError);
-            toast({ title: "Error", description: "Could not fetch users. Check your RLS policies on the 'profiles' table.", variant: "destructive" });
+            toast({ title: "Error", description: "Could not fetch users. Check RLS policies on 'profiles' table.", variant: "destructive" });
+             setUsers(initialUsers); // Fallback to initial data
         } else {
             const mappedUsers: User[] = usersData.map(u => ({
                 id: u.id,
@@ -55,47 +55,36 @@ export default function UserManagementPage() {
             setUsers(mappedUsers);
         }
         setLoadingUsers(false);
-
-        // Fetch Student IDs
-        setLoadingStudentIds(true);
-        const { data: studentIdsData, error: studentIdsError } = await supabase.from('student_ids').select('*').order('student_id');
-        if(studentIdsError) {
-            console.error('Error fetching student IDs:', studentIdsError);
-            toast({ title: "Error", description: "Could not fetch student IDs. You may need to enable Row Level Security (RLS) for the 'student_ids' table.", variant: "destructive", duration: 10000 });
-        } else {
-            const mappedStudentIds: StudentId[] = studentIdsData.map(id => ({
-                studentId: id.student_id,
-                pin: id.pin,
-                isRegistered: id.is_registered,
-            }));
-            setStudentIds(mappedStudentIds);
-        }
-        setLoadingStudentIds(false);
     }
 
-    fetchInitialData();
+    fetchUsers();
   }, [supabase, toast]);
-
+  
   const handleCreateStudentId = async (formData: FormData) => {
-    const result = await createStudentIdAction(formData);
+    const studentId = formData.get('studentId') as string;
+    const pin = formData.get('pin') as string;
 
-    if (result.error) {
-      toast({
-        title: "Error creating Student ID",
-        description: result.error,
-        variant: "destructive"
-      });
-    } else {
-      toast({
-        title: "Student ID Created",
-        description: `Successfully created ID: ${result.studentId}`
-      });
-      // Refresh list
-      const { data, error } = await supabase!.from('student_ids').select('*').order('student_id');
-      if (!error && data) {
-         setStudentIds(data.map(id => ({ studentId: id.student_id, pin: id.pin, isRegistered: id.is_registered })));
-      }
+    if (!studentId || !pin) {
+        toast({ title: "Error", description: "Student ID and PIN are required.", variant: "destructive" });
+        return;
     }
+    
+    if (studentIds.some(id => id.studentId === studentId)) {
+      toast({ title: "Error", description: "This Student ID already exists.", variant: "destructive" });
+      return;
+    }
+
+    const newStudentId: StudentId = { studentId, pin, isRegistered: false };
+    setStudentIds(prev => [...prev, newStudentId]);
+    
+    toast({
+        title: "Student ID Created",
+        description: `Successfully created ID: ${studentId}. Note: This is stored locally and will reset on page refresh.`,
+    });
+
+    // Reset form
+    const form = document.querySelector('form[action=""]');
+    (form as HTMLFormElement)?.reset();
   };
 
 
@@ -133,7 +122,7 @@ export default function UserManagementPage() {
               <CardTitle>Create New Student ID</CardTitle>
               <CardDescription>Add a new ID and PIN for student registration.</CardDescription>
             </CardHeader>
-            <form action={handleCreateStudentId}>
+            <form action={handleCreateStudentId} className="space-y-4">
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="studentId">Student ID</Label>
