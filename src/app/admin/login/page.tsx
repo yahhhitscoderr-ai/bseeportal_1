@@ -92,7 +92,6 @@ export default function AdminLoginPage() {
               <Label htmlFor="studentId">Admin ID</Label>
               <Input
                 id="studentId"
-                placeholder="ADMIN-001"
                 required
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
@@ -105,7 +104,6 @@ export default function AdminLoginPage() {
                     id="pin"
                     type={showPin ? "text" : "password"}
                     required
-                    placeholder="001-ABC"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                 />
