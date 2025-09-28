@@ -24,7 +24,7 @@ export function Header() {
           <Input
             type="search"
             placeholder="Search users..."
-            className="pl-9 w-48 md:w-64"
+            className="pl-9 w-48 md:w-64 rounded-full"
           />
         </div>
       </div>
