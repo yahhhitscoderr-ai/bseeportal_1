@@ -63,26 +63,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (pathname === '/' || pathname === '/register' || pathname === '/confirm-email') {
                 router.replace('/dashboard');
             }
-            return { success: true };
         } else {
              const errorMessage = `Profile not found`;
              console.error(`${errorMessage} for user ${session.user.id}.`);
              // Don't sign out here, let the login function handle it.
-             return { success: false, error: errorMessage };
+             throw new Error(errorMessage);
         }
     } else {
         setUser(null);
         if (pathname !== '/' && pathname !== '/register' && !pathname.startsWith('/confirm-email') && !pathname.startsWith('/admin')) {
             router.replace('/');
         }
-        return { success: true }; // No session, but not an error state.
     }
   }
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
-        await handleAuthStateChange(session);
+        try {
+            await handleAuthStateChange(session);
+        } catch (error: any) {
+            // This will catch the "Profile not found" error on initial load, but we'll let the login page handle it.
+        }
         setLoading(false);
     });
 
@@ -106,21 +108,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password?: string): Promise<LoginResult> => {
     setLoading(true);
-    if (!password) {
+    try {
+        if (!password) {
+            return { success: false, error: 'Password is required' };
+        }
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        
+        if (error) {
+          console.error("Supabase login error:", error.message);
+          return { success: false, error: error.message };
+        }
+        
+        await handleAuthStateChange(data.session);
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    } finally {
         setLoading(false);
-        return { success: false, error: 'Password is required' };
     }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    
-    if (error) {
-      setLoading(false);
-      console.error("Supabase login error:", error.message);
-      return { success: false, error: error.message };
-    }
-    
-    const authResult = await handleAuthStateChange(data.session);
-    setLoading(false);
-    return authResult;
   };
 
   const logout = async () => {

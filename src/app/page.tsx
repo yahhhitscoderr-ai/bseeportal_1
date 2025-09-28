@@ -35,7 +35,8 @@ export default function LoginPage() {
   }, [user, router])
   
   const handleCreateProfile = async () => {
-    const result = await createProfileForExistingUser?.();
+    if (!createProfileForExistingUser) return;
+    const result = await createProfileForExistingUser();
     if (result?.error) {
       setError(result.error);
     } else {
@@ -57,7 +58,7 @@ export default function LoginPage() {
          setError("Invalid email or password. Please try again.")
       } else if (result.error === 'Email not confirmed') {
         setError("Your email is not verified. Please check your inbox for a verification link.");
-      } else if (result.error.includes('Profile not found')) {
+      } else if (result.error === 'Profile not found') {
         setError("Your account exists but a profile is missing. You can create one now.");
         setShowCreateProfile(true);
       }
