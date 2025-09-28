@@ -2,7 +2,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, Profile } from './types';
+import { User, Profile, Role } from './types';
 import { useRouter } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
@@ -25,7 +25,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<RegistrationResult>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string, role: Role }) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
 }
@@ -131,18 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   };
 
-  const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
+  const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: Role }): Promise<RegistrationResult> => {
     if (!password) return { user: null, error: 'Password is required.' };
     
     const credentials: SignUpWithPasswordCredentials = {
       email,
       password,
-      options: {
-        data: {
-            name: options?.name,
-            student_id: options?.studentId,
-        }
-      }
     };
 
     const { data, error } = await supabase.auth.signUp(credentials);
@@ -153,13 +147,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     if (data.user && options) {
-      // Don't create profile here. It will be created on first login after email confirmation.
-      // Just mark the student ID as "pending" or associate it if needed.
-      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
+      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email, options.role);
        if (!registrationResult.success) {
-          // This is a serious issue as it can lead to data inconsistency.
           console.error("CRITICAL: Failed to mark student ID during registration. Error:", registrationResult.error);
-          // Don't block the user from signing up, but log this for admin attention.
        }
     }
     

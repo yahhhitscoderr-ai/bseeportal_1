@@ -30,6 +30,7 @@ export interface StudentId {
   isRegistered: boolean;
   userId?: string | null;
   userName?: string | null;
+  role?: Role;
 }
 
 export type PostType = 'announcement' | 'assignment' | 'project' | 'reminder' | 'event';
