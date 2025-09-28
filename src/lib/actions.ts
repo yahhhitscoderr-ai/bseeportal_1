@@ -22,13 +22,13 @@ export async function getUserProfile(userId: string): Promise<Profile | null> {
     return profile;
 }
 
-export async function logoutAction() {
+export async function logoutAction(): Promise<{ success: boolean }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
     const { error } = await supabase.auth.signOut();
     if (error) {
         console.error('Error logging out:', error.message);
-        // Even if there's an error, we redirect to login
+        return { success: false };
     }
-    return redirect('/');
+    return { success: true };
 }

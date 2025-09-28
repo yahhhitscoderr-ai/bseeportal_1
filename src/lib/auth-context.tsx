@@ -128,7 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    setLoading(true);
     await logoutAction();
+    setUser(null);
+    router.push('/');
+    setLoading(false);
   };
 
   const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: Role }): Promise<RegistrationResult> => {
