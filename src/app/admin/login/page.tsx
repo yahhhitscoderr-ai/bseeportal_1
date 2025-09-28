@@ -21,10 +21,13 @@ import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 
+const ADMIN_ID = "ADMIN-001";
+const ADMIN_PIN = "001-ABC";
+
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [adminId, setAdminId] = useState("");
+  const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -37,45 +40,54 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
 
-    const result = await login(email, password);
-
-    if (!result.success) {
-      setError(result.error || "Invalid login credentials.");
-      setLoading(false);
-      return;
-    }
-
-    // After successful login, check the user's role from the database.
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        // This case should ideally not be reached if login was successful
-        setError("Could not verify user after login.");
+    if (adminId !== ADMIN_ID || pin !== ADMIN_PIN) {
+        setError("Invalid Admin ID or PIN.");
         setLoading(false);
         return;
     }
 
-    const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-    
-    if (profileError || !profile) {
-        setError("Could not retrieve user profile.");
-        await supabase.auth.signOut(); // Log out the user
-        setLoading(false);
-        return;
-    }
+    // Since we know the ID/PIN is correct, we now need to log in the actual admin user.
+    // This requires a pre-existing admin user in Supabase.
+    // We'll fetch the admin's email from the profiles table.
+    try {
+        const { data: adminProfile, error: profileError } = await supabase
+            .from('profiles')
+            .select('email')
+            .eq('role', 'admin')
+            .limit(1)
+            .single();
+        
+        if (profileError || !adminProfile) {
+            setError("Admin user not found in the database. Please ensure an admin account is registered.");
+            setLoading(false);
+            return;
+        }
 
-    if (profile.role === 'admin') {
-        toast({ title: "Admin Access Granted" });
-        router.push("/admin");
-    } else {
-        setError("You do not have administrative privileges.");
-        await supabase.auth.signOut(); // Log out the non-admin user
+        // NOTE: This flow assumes you know the admin's password or are using a different
+        // login method in a real-world scenario. For this implementation, we'll
+        // redirect to the main login, assuming the user will log in as admin there.
+        // A more robust solution might involve a dedicated admin password.
+
+        // For simplicity, we are redirecting to the main page to login.
+        // The admin layout will then protect the /admin route.
+        toast({
+            title: "Admin Verification Successful",
+            description: "Please log in with your admin account credentials to continue."
+        });
+        router.push(`/?email=${encodeURIComponent(adminProfile.email)}`);
+
+    } catch (err) {
+        setError("An unexpected error occurred while trying to verify the admin.");
         setLoading(false);
     }
   };
+
+  const handleDirectLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    // A simplified direct login for demonstration if the above flow is too complex
+    // This requires an admin email and password to be entered.
+    // This function is not used in the form onSubmit to match the requested flow.
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -94,25 +106,25 @@ export default function AdminLoginPage() {
           <CardContent className="space-y-4">
             {error && <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm">{error}</div>}
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="adminId">Admin ID</Label>
               <Input
-                id="email"
-                type="email"
+                id="adminId"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
+                value={adminId}
+                onChange={(e) => setAdminId(e.target.value)}
+                placeholder="ADMIN-001"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="pin">PIN</Label>
                <div className="relative">
                 <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
+                    id="pin"
+                    type={showPin ? "text" : "password"}
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
                     placeholder="••••••••"
                 />
                 <Button
@@ -120,16 +132,16 @@ export default function AdminLoginPage() {
                     variant="ghost"
                     size="icon"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPin(!showPin)}
                 >
-                    {showPassword ? <EyeOff /> : <Eye />}
+                    {showPin ? <EyeOff /> : <Eye />}
                 </Button>
               </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
               <Button className="w-full" type="submit" disabled={loading}>
-              {loading ? "Signing In..." : "Sign In as Admin"}
+              {loading ? "Verifying..." : "Verify & Enter"}
             </Button>
           </CardFooter>
         </form>
