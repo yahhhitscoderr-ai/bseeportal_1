@@ -6,6 +6,8 @@ import { User, Profile } from './types';
 import { useRouter, usePathname } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
+import { getUserProfile } from './actions';
+
 
 interface RegistrationResult {
     user: SupabaseUser | null;
@@ -38,31 +40,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   const setUser = (user: User | null) => {
     setUserState(user);
-    if (user) {
-      localStorage.setItem('campus-connect-user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('campus-connect-user');
-    }
   }
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
         if (session?.user) {
-            const { data: profile, error } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
+            const profile = await getUserProfile(session.user.id);
 
-            if (error) {
-                console.error("Error fetching profile:", error);
-                // Log out the user if their profile is missing, as the app cannot function.
-                await supabase.auth.signOut();
-                setUser(null);
-                // Provide a more specific error for the developer in the console.
-                console.error("Supabase profile fetch error. This could be due to RLS policies or a missing profile. Logging user out.");
-            } else if (profile) {
+            if (profile) {
                 const appUser: User = {
                     id: profile.id,
                     name: profile.name || '',
@@ -78,11 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     router.replace('/dashboard');
                 }
             } else {
-                 // This case handles when there's no error, but the profile is still null.
-                 // This can happen if the handle_new_user trigger fails silently.
+                 console.error(`Profile not found for user ${session.user.id}. This could be due to a database issue or a failed trigger. Logging user out.`);
                  await supabase.auth.signOut();
                  setUser(null);
-                 console.error(`Profile not found for user ${session.user.id}. Logging user out.`);
             }
         } else {
             setUser(null);
