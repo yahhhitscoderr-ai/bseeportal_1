@@ -27,6 +27,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState("")
   const [showCreateProfile, setShowCreateProfile] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   useEffect(() => {
     if (user) {
@@ -36,7 +37,7 @@ export default function LoginPage() {
   
   const handleCreateProfile = async () => {
     if (!createProfileForExistingUser) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const result = await createProfileForExistingUser();
     if (result?.error) {
       setError(result.error);
@@ -45,7 +46,7 @@ export default function LoginPage() {
        // Re-run login to complete the process
        await handleLogin(new Event('submit') as any);
     }
-    setLoading(false);
+    setIsSubmitting(false);
   }
 
 
@@ -53,6 +54,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError("")
     setShowCreateProfile(false)
+    setIsSubmitting(true);
     const result = await login(email, password)
     
     if (!result.success) {
@@ -70,9 +72,10 @@ export default function LoginPage() {
     } else {
       // The redirect to /dashboard will happen in the useEffect
     }
+    setIsSubmitting(false);
   }
 
-  if (loading || user) {
+  if (loading && !isSubmitting) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
@@ -101,7 +104,7 @@ export default function LoginPage() {
                    </Button>
                 )}
                  {showCreateProfile && (
-                  <Button variant="link" onClick={handleCreateProfile} className="p-0 h-auto ml-1" disabled={loading}>
+                  <Button variant="link" onClick={handleCreateProfile} className="p-0 h-auto ml-1" disabled={isSubmitting}>
                     Click here to create it.
                   </Button>
                 )}
@@ -141,8 +144,8 @@ export default function LoginPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit" disabled={loading}>
-              {loading ? "Signing In..." : "Sign In"}
+            <Button className="w-full" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Signing In..." : "Sign In"}
             </Button>
              <Button className="w-full" variant="outline" asChild>
                 <Link href="/admin/login">Admin</Link>
