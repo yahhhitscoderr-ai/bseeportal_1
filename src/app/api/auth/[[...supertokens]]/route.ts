@@ -36,8 +36,8 @@ SuperTokens.init({
   },
   appInfo: {
     appName: process.env.APP_NAME || "BseePortal",
-    apiDomain: process.env.API_DOMAIN || "http://localhost:9002",
-    websiteDomain: process.env.WEBSITE_DOMAIN || "http://localhost:9002",
+    apiDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.API_DOMAIN || "http://localhost:9002",
+    websiteDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.WEBSITE_DOMAIN || "http://localhost:9002",
     apiBasePath: '/api/auth',
     websiteBasePath: '/auth',
   },
