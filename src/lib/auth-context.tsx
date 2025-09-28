@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, Profile } from './types';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { createClient } from './supabase/client';
 import type { AuthError, SignUpWithPasswordCredentials, User as SupabaseUser } from '@supabase/supabase-js';
 import { getUserProfile } from './actions';
@@ -74,23 +74,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(user);
   }
 
-  const mapProfileToUser = (profile: Profile): User => ({
-      id: profile.id,
-      name: profile.name || '',
-      email: profile.email || '',
-      avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${profile.name}`,
-      role: profile.role || 'representative',
-      bio: profile.bio || '',
-      settings: { enableAiFilter: profile.enable_ai_filter || false },
-      studentId: profile.student_id
-  });
+  const mapProfileToUser = (profile: Profile): User => {
+    const name = profile.name || profile.email?.split('@')[0] || 'User';
+    return {
+        id: profile.id,
+        name: name,
+        email: profile.email || '',
+        avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`,
+        role: profile.role || 'representative',
+        bio: profile.bio || '',
+        settings: { enableAiFilter: profile.enable_ai_filter || false },
+        studentId: profile.student_id
+    }
+  };
 
   const handleAuthStateChange = async (session: any) => {
     if (session?.user) {
         let profile = await getUserProfile(session.user.id);
         
         if (!profile) {
-            // If profile doesn't exist, create it automatically.
             console.log(`Profile not found for user ${session.user.id}. Attempting to create one.`);
             profile = await createProfileForUser(session.user);
         }
@@ -111,8 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         setLoading(true);
         if (event === 'SIGNED_IN') {
-             // onAuthStateChange fires with SIGNED_IN before the login function completes.
-             // We let the login function handle the profile logic for a smoother UX.
+             // This event fires on login, let's re-fetch the user and profile
+            await handleAuthStateChange(session);
         } else if (event === 'SIGNED_OUT') {
             setUser(null);
         } else if (session) {
@@ -143,29 +145,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!password) {
             return { success: false, error: 'Password is required' };
         }
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         
         if (error) {
           console.error("Supabase login error:", error.message);
           return { success: false, error: error.message };
         }
         
-        if (data.user) {
-            let profile = await getUserProfile(data.user.id);
-            if (!profile) {
-                 console.log(`Profile not found on login for user ${data.user.id}. Attempting to create one.`);
-                 profile = await createProfileForUser(data.user);
-            }
-
-            if(profile) {
-                setUser(mapProfileToUser(profile));
-                return { success: true };
-            } else {
-                 return { success: false, error: 'Could not find or create a user profile.' };
-            }
-        }
-        
-        return { success: false, error: 'An unknown error occurred during login.' };
+        // onAuthStateChange will handle setting the user, so we just return success
+        return { success: true };
     } catch (error: any) {
         return { success: false, error: error.message };
     } finally {
@@ -200,8 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Error during sign up:", error);
         return { user: null, error: error.message };
     }
-
-    // We don't create the profile here anymore. It will be created on first login after email verification.
+    
+    // The profile will be created automatically by the onAuthStateChange listener
+    // after the user confirms their email and logs in for the first time.
     return { user: data.user };
   };
   
