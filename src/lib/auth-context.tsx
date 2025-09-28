@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: profile.role || 'student',
         bio: profile.bio || '',
         settings: { enableAiFilter: profile.enable_ai_filter || false },
+        studentId: profile.student_id
     }
   };
 
@@ -155,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const userId = authData.user.id;
 
-    // 2. Create the user profile in the 'profiles' table
+    // 2. Create the user profile in the 'profiles' table, now including the student_id
     const { error: profileError } = await supabase
       .from('profiles')
       .insert({
@@ -163,12 +164,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name,
           avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
           role: 'student',
+          student_id: studentId,
       });
 
     if (profileError) {
         console.error("CRITICAL: User signed up but profile creation failed:", profileError);
         // Here you might want to delete the auth user to prevent orphaned accounts.
-        // For now, we'll return the error to the user.
         return { user: null, error: "Your account was created but your profile could not be set up. Please contact support." };
     }
     

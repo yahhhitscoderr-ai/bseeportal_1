@@ -1,3 +1,4 @@
+
 export type Role = 
   | 'admin'
   | 'mayor'
@@ -89,4 +90,5 @@ export interface Profile {
   bio?: string;
   avatar_url?: string;
   enable_ai_filter?: boolean;
+  student_id?: string;
 }
