@@ -9,7 +9,8 @@ export type Role =
   | 'business manager'
   | 'escort'
   | 'muse'
-  | 'representative';
+  | 'representative'
+  | 'student';
 
 export interface User {
   id: string;

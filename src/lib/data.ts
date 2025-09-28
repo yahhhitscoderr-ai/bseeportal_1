@@ -154,5 +154,6 @@ export const allRoles: Role[] = [
   'escort',
   'muse',
   'representative',
+  'student',
   'admin'
 ];

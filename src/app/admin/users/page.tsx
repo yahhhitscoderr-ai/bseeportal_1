@@ -213,7 +213,7 @@ export default function UserManagementPage() {
                       </div>
                       <div className="space-y-1">
                           <Label htmlFor="role">Role</Label>
-                          <Select name="role" defaultValue="representative" required>
+                          <Select name="role" defaultValue="student" required>
                               <SelectTrigger>
                                   <SelectValue placeholder="Select a role" />
                               </SelectTrigger>

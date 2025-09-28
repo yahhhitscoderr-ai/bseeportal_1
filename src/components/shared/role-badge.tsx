@@ -12,7 +12,8 @@ import {
   Heart,
   Diamond,
   Users,
-  UserCog
+  UserCog,
+  GraduationCap
 } from "lucide-react"
 
 const roleDetails: Record<Role, { icon: React.ElementType, className: string }> = {
@@ -27,6 +28,7 @@ const roleDetails: Record<Role, { icon: React.ElementType, className: string }> 
   muse: { icon: Heart, className: "bg-pink-500 text-white" },
   escort: { icon: Diamond, className: "bg-cyan-500 text-white" },
   representative: { icon: Users, className: "bg-orange-500 text-white" },
+  student: { icon: GraduationCap, className: "bg-sky-500 text-white" },
 }
 
 interface RoleBadgeProps {
