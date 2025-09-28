@@ -42,17 +42,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(user);
   }
 
-  const mapProfileToUser = (profile: Profile): User => {
-    const name = profile.name || profile.email?.split('@')[0] || 'User';
+  const mapProfileToUser = (profile: Profile, sessionUser: SupabaseUser): User => {
+    const name = profile.name || sessionUser.email?.split('@')[0] || 'User';
     return {
         id: profile.id,
         name: name,
-        email: profile.email || '',
+        email: sessionUser.email || '',
         avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
         role: profile.role || 'student',
         bio: profile.bio || '',
         settings: { enableAiFilter: profile.enable_ai_filter || false },
-        studentId: profile.student_id
     }
   };
 
@@ -61,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let profile = await getUserProfile(session.user.id);
         
         if (profile) {
-            setUser(mapProfileToUser(profile));
+            setUser(mapProfileToUser(profile, session.user));
         } else {
              // This can happen if profile creation fails after signup.
              console.error(`Profile not found for user ${session.user.id}. Logging out.`);
@@ -184,8 +183,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   const updateUser = async (updatedUser: User) => {
-    setUser(updatedUser);
-    const { data, error } = await supabase
+    // Optimistically update the local state
+    setUserState(updatedUser);
+
+    const { error } = await supabase
       .from('profiles')
       .update({
         name: updatedUser.name,
@@ -196,7 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     if(error) {
         console.error("Failed to update user profile in DB", error);
-        // Optionally revert state
+        // TODO: Optionally revert state or show toast
     }
   };
 
