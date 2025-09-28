@@ -39,7 +39,6 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [registrationError, setRegistrationError] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
-  const [assignedRole, setAssignedRole] = useState<Role>('representative');
 
   const { register } = useAuth();
   const router = useRouter();
@@ -51,8 +50,7 @@ export default function RegisterPage() {
     setValidationError("");
 
     const result = await validateStudentId({ studentId, pin });
-    if (result.success && result.role) {
-      setAssignedRole(result.role);
+    if (result.success) {
       setStep(2);
     } else {
       setValidationError(result.message || "An unknown error occurred.");
@@ -65,7 +63,7 @@ export default function RegisterPage() {
     setIsRegistering(true);
     setRegistrationError("");
 
-    const result = await register(email, password, { name, studentId, role: assignedRole });
+    const result = await register(email, password, { name, studentId });
 
     if (result.error) {
         if (result.error.includes('already exists')) {
@@ -126,7 +124,6 @@ export default function RegisterPage() {
                 
                 <div className="p-3 rounded-md bg-accent/50 border border-accent">
                     <p className="text-sm font-medium text-accent-foreground">Student ID: <span className="font-mono">{studentId}</span></p>
-                    <p className="text-sm font-medium text-accent-foreground">Assigned Role: <span className="font-mono capitalize">{assignedRole}</span></p>
                 </div>
 
                 <div className="space-y-2">

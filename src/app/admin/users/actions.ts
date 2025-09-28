@@ -10,7 +10,7 @@ import { allRoles } from '@/lib/data';
 const studentIdSchema = z.object({
   studentId: z.string().min(1, { message: 'Student ID cannot be empty.' }),
   pin: z.string().min(4, { message: 'PIN must be at least 4 characters.' }),
-  role: z.enum(allRoles),
+  // Role is removed as it's not in the student_ids table. It's part of the profiles table.
 });
 
 export async function createStudentIdAction(formData: FormData) {
@@ -20,20 +20,19 @@ export async function createStudentIdAction(formData: FormData) {
     const validatedFields = studentIdSchema.safeParse({
         studentId: formData.get('studentId'),
         pin: formData.get('pin'),
-        role: formData.get('role'),
     });
 
     if (!validatedFields.success) {
         const error = validatedFields.error.flatten().fieldErrors;
-        return { error: error.studentId?.[0] || error.pin?.[0] || error.role?.[0] || "Invalid input." };
+        return { error: error.studentId?.[0] || error.pin?.[0] || "Invalid input." };
     }
 
-    const { studentId, pin, role } = validatedFields.data;
+    const { studentId, pin } = validatedFields.data;
 
     const { error } = await supabase
       .from('student_ids')
       .insert([
-        { student_id: studentId, pin: pin, is_registered: false, role: role },
+        { student_id: studentId, pin: pin, is_registered: false },
       ]);
 
     if (error) {
@@ -63,8 +62,8 @@ export async function getStudentIdsAction(): Promise<{ studentIds?: StudentId[],
         pin: id.pin,
         isRegistered: id.is_registered,
         userId: id.user_id,
-        userName: id.user_name,
-        role: id.role
+        userName: id.user_name
+        // Role is correctly fetched from profiles, not student_ids
     }));
     
     return { studentIds: mappedStudentIds };

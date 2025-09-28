@@ -202,7 +202,7 @@ export default function UserManagementPage() {
             <CardContent>
               <form action={handleCreateStudentId} className="p-6 border rounded-lg bg-muted/50 mb-6">
                   <h3 className="text-lg font-medium mb-2">Create New Student ID</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                       <div className="space-y-1">
                           <Label htmlFor="studentId">Student ID</Label>
                           <Input id="studentId" name="studentId" placeholder="e.g., 2024-0007" required />
@@ -210,21 +210,6 @@ export default function UserManagementPage() {
                        <div className="space-y-1">
                           <Label htmlFor="pin">PIN</Label>
                           <Input id="pin" name="pin" placeholder="e.g., 1234" required />
-                      </div>
-                      <div className="space-y-1">
-                          <Label htmlFor="role">Role</Label>
-                          <Select name="role" defaultValue="student" required>
-                              <SelectTrigger>
-                                  <SelectValue placeholder="Select a role" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  {allRoles.map(role => (
-                                  <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
-                                      {role}
-                                  </SelectItem>
-                                  ))}
-                              </SelectContent>
-                          </Select>
                       </div>
                       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
                           {isPending ? "Creating..." : "Create ID"}
@@ -240,8 +225,8 @@ export default function UserManagementPage() {
                       <TableRow>
                           <TableHead>Student ID</TableHead>
                           <TableHead>PIN</TableHead>
-                          <TableHead>Role</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead>Registered To</TableHead>
                       </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -251,7 +236,7 @@ export default function UserManagementPage() {
                               <TableCell><Skeleton className="h-6 w-24" /></TableCell>
                               <TableCell><Skeleton className="h-6 w-16" /></TableCell>
                               <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                              <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                              <TableCell><Skeleton className="h-6 w-32" /></TableCell>
                           </TableRow>
                           ))
                       ) : (
@@ -259,12 +244,12 @@ export default function UserManagementPage() {
                               <TableRow key={id.studentId}>
                                   <TableCell className="font-mono">{id.studentId}</TableCell>
                                   <TableCell className="font-mono">{id.pin}</TableCell>
-                                  <TableCell className="capitalize">{id.role || 'N/A'}</TableCell>
                                   <TableCell>
                                       <Badge variant={id.isRegistered ? "secondary" : "default"}>
                                           {id.isRegistered ? 'Registered' : 'Available'}
                                       </Badge>
                                   </TableCell>
+                                  <TableCell>{id.userName || 'N/A'}</TableCell>
                               </TableRow>
                           ))
                       )}

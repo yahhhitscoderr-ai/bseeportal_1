@@ -25,7 +25,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password?: string) => Promise<LoginResult>;
   logout: () => void;
-  register: (email: string, password?: string, options?: { name: string, studentId: string, role: Role }) => Promise<RegistrationResult>;
+  register: (email: string, password?: string, options?: { name: string, studentId: string }) => Promise<RegistrationResult>;
   updateUser: (updatedUser: User) => void;
   setUser: (user: User | null) => void;
 }
@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: name,
         email: profile.email || '',
         avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-        role: profile.role || 'representative',
+        role: profile.role || 'student',
         bio: profile.bio || '',
         settings: { enableAiFilter: profile.enable_ai_filter || false },
         studentId: profile.student_id
@@ -129,13 +129,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     setLoading(true);
-    await logoutAction();
-    setUser(null);
-    router.push('/');
+    const result = await logoutAction();
+    if(result.success) {
+        setUser(null);
+        router.push('/');
+    }
     setLoading(false);
   };
 
-  const register = async (email: string, password?: string, options?: { name: string, studentId: string, role: Role }): Promise<RegistrationResult> => {
+  const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
     if (!password) return { user: null, error: 'Password is required.' };
     
     const credentials: SignUpWithPasswordCredentials = {
@@ -151,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     if (data.user && options) {
-      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email, options.role);
+      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
        if (!registrationResult.success) {
           console.error("CRITICAL: Failed to mark student ID during registration. Error:", registrationResult.error);
        }

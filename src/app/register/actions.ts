@@ -8,7 +8,6 @@ import { Role } from "@/lib/types";
 interface ValidationResult {
     success: boolean;
     message?: string;
-    role?: Role;
 }
 
 export async function validateStudentId(
@@ -35,10 +34,10 @@ export async function validateStudentId(
         return { success: false, message: 'The PIN you entered is incorrect.' };
     }
 
-    return { success: true, role: data.role };
+    return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string, role: Role): Promise<{ success: boolean; error?: string }> {
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string): Promise<{ success: boolean; error?: string }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
@@ -50,7 +49,7 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
             email,
             name,
             avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
-            role: role, // Default role
+            role: 'student', // Default role for all new registrations
             student_id: studentId
         });
     
