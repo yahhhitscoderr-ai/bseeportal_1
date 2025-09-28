@@ -8,25 +8,6 @@ import {
 } from "supertokens-node/recipe/thirdpartyemailpassword/prebuiltui"
 import Session from 'supertokens-node/recipe/session'
 import Dashboard from "supertokens-node/recipe/dashboard"
-import { SMTPService } from "supertokens-node/recipe/emailpassword/emaildelivery/services/smtp"
-
-let smtpSettings: any = undefined;
-
-if (process.env.SMTP_HOST) {
-    smtpSettings = {
-        host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT,
-        from: {
-            name: process.env.SMTP_FROM_NAME || "BseePortal",
-            email: process.env.SMTP_FROM_EMAIL || "no-reply@bseeportal.com",
-        },
-        auth: {
-            user: process.env.SMTP_USER || "",
-            pass: process.env.SMTP_PASS || "",
-        },
-        secure: process.env.SMTP_SECURE === "true",
-    }
-}
 
 SuperTokens.init({
   framework: 'nextjs',
@@ -36,8 +17,8 @@ SuperTokens.init({
   },
   appInfo: {
     appName: process.env.NEXT_PUBLIC_APP_NAME || "BseePortal",
-    apiDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.API_DOMAIN || "http://localhost:9002",
-    websiteDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || process.env.WEBSITE_DOMAIN || "http://localhost:9002",
+    apiDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || "http://localhost:9002",
+    websiteDomain: process.env.NEXT_PUBLIC_WEBSITE_DOMAIN || "http://localhost:9002",
     apiBasePath: '/api/auth',
     websiteBasePath: '/auth',
   },
@@ -82,12 +63,7 @@ SuperTokens.init({
             }
           }
         }
-       },
-       ...(smtpSettings && {
-          emailDelivery: {
-              service: new SMTPService(smtpSettings)
-          }
-       })
+       }
     }),
     Session.init(),
     Dashboard.init(),
