@@ -20,7 +20,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
     }
 
     revalidatePath('/profile');
-    revalidatePath('/dashboard'); // Revalidate other pages where avatar might be shown
+    revalidatePath('/dashboard');
     
     return { success: true };
 }
@@ -40,17 +40,14 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
     const fileName = `${userId}/${Date.now()}.${fileExt}`;
 
     try {
-        // Attempt to upload the file to Supabase Storage
         const { data: uploadData, error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(fileName, file);
 
         if (uploadError) {
-            // This will catch storage-specific errors, like policy violations
             throw uploadError;
         }
         
-        // Get the public URL for the newly uploaded file
         const { data: urlData } = supabase.storage
           .from('avatars')
           .getPublicUrl(fileName);
@@ -61,7 +58,6 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
         
         const publicUrl = urlData.publicUrl;
         
-        // Update the user's profile with the new avatar URL
         const { error: updateError } = await supabase
             .from('profiles')
             .update({ avatar_url: publicUrl })
@@ -71,7 +67,6 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
             throw updateError;
         }
         
-        // Revalidate paths to show the new avatar immediately
         revalidatePath('/profile');
         revalidatePath('/dashboard');
         
@@ -79,7 +74,6 @@ export async function uploadAvatarAction(formData: FormData): Promise<{success: 
 
     } catch (error: any) {
         console.error("Avatar Upload Server Action Failed:", error);
-        // Return a serializable, user-friendly error message
         return { success: false, error: `Upload failed: ${error.message}` };
     }
 }
