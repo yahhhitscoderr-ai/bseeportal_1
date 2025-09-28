@@ -12,7 +12,8 @@ interface ValidationResult {
 export async function validateStudentId(
     { studentId, pin }: { studentId: string, pin: string }
 ): Promise<ValidationResult> {
-    const supabase = createClient(cookies());
+    const cookieStore = cookies();
+    const supabase = createClient(cookieStore);
 
     const { data, error } = await supabase
         .from('student_ids')
@@ -35,18 +36,18 @@ export async function validateStudentId(
     return { success: true };
 }
 
-export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string) {
+export async function markStudentIdAsRegistered(studentId: string, userId: string, name: string, email: string): Promise<{ success: boolean; error?: string }> {
     const cookieStore = cookies();
     const supabase = createClient(cookieStore);
 
-    // 1. Create the user profile first
+    // 1. Create the user profile first. This is the most likely step to fail if data is bad.
     const { error: profileError } = await supabase
         .from('profiles')
         .insert({
             id: userId,
             email,
             name,
-            avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${name}`,
+            avatar_url: `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
             role: 'representative', // Default role
             student_id: studentId
         });
@@ -68,6 +69,7 @@ export async function markStudentIdAsRegistered(studentId: string, userId: strin
         console.error("Error marking student ID as registered:", studentIdError);
         // This is a serious issue as it can lead to data inconsistency.
         // In a real app, you might want to roll back the profile creation.
+        // For now, we return an error to the user.
         return { success: false, error: "Could not finalize registration. Please contact support." };
     }
 

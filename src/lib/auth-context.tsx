@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: profile.id,
         name: name,
         email: profile.email || '',
-        avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${name}`,
+        avatarUrl: profile.avatar_url || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(name)}`,
         role: profile.role || 'representative',
         bio: profile.bio || '',
         settings: { enableAiFilter: profile.enable_ai_filter || false },
@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(mapProfileToUser(profile));
         } else {
              // This case should ideally not be hit with the new robust registration flow
-             console.error(`Profile not found for user ${session.user.id} and could not be created. Logging out.`);
+             console.error(`Profile not found for user ${session.user.id}. Logging out.`);
              await supabase.auth.signOut();
              setUser(null);
         }
@@ -80,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await handleAuthStateChange(session);
         } else if (event === 'SIGNED_OUT') {
             setUser(null);
+            router.push('/');
         } else if (session) {
             await handleAuthStateChange(session);
         } else {
@@ -128,8 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await supabase.auth.signOut();
-    setUser(null);
-    router.push('/');
   };
 
   const register = async (email: string, password?: string, options?: { name: string, studentId: string }): Promise<RegistrationResult> => {
@@ -148,7 +147,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     if (data.user && options) {
-      await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
+      const registrationResult = await markStudentIdAsRegistered(options.studentId, data.user.id, options.name, email);
+      if (!registrationResult.success) {
+          // This is a critical failure. The user was created in Auth but the profile failed.
+          // In a real app, you might want to delete the auth user or flag for manual intervention.
+          console.error("CRITICAL: User was created in Supabase Auth but failed to create profile and mark student ID. Error:", registrationResult.error);
+          return { user: null, error: `Registration failed after user creation. ${registrationResult.error}` };
+      }
     }
     
     return { user: data.user };
