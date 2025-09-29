@@ -13,6 +13,8 @@ type PostWithAuthor = Post & { author: Pick<User, 'name' | 'avatarUrl'> };
 async function getPostsWithAuthors(): Promise<PostWithAuthor[]> {
     const supabase = createServerComponentClient({ cookies });
     
+    // Corrected the select query to properly reference the profiles table
+    // through the author_id foreign key.
     const { data, error } = await supabase
         .from('posts')
         .select(`
@@ -24,7 +26,7 @@ async function getPostsWithAuthors(): Promise<PostWithAuthor[]> {
             created_at,
             due_date,
             event_date,
-            author:profiles (
+            profiles (
                 name,
                 avatar_url
             )
@@ -32,7 +34,7 @@ async function getPostsWithAuthors(): Promise<PostWithAuthor[]> {
         .order('created_at', { ascending: false });
 
     if (error) {
-        console.error("Error fetching posts:", error);
+        console.error("Error fetching posts:", error.message);
         return [];
     }
 
@@ -47,8 +49,8 @@ async function getPostsWithAuthors(): Promise<PostWithAuthor[]> {
         dueDate: post.due_date,
         eventDate: post.event_date,
         author: {
-            name: post.author.name,
-            avatarUrl: post.author.avatar_url
+            name: post.profiles.name,
+            avatarUrl: post.profiles.avatar_url
         }
     }));
 }
