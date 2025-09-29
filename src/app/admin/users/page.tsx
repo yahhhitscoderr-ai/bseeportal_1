@@ -18,7 +18,7 @@ import { getCombinedUserAndStudentIdData, updateUserRoleAction } from './actions
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Info } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 
 type CombinedData = { 
@@ -73,10 +73,20 @@ export default function UserManagementPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>User Management</CardTitle>
-          <CardDescription>
-            Manage roles for all registered users and view available student IDs.
-          </CardDescription>
+          <div className="flex items-start justify-between gap-4">
+              <div>
+                  <CardTitle>User Management</CardTitle>
+                  <CardDescription>
+                    View registered users and available student IDs. Roles are managed in Supabase.
+                  </CardDescription>
+              </div>
+              <Button asChild variant="outline">
+                <Link href="/admin">
+                    <ArrowLeft className="mr-2" />
+                    Back
+                </Link>
+              </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <Alert className="mb-6">
@@ -89,7 +99,7 @@ export default function UserManagementPage() {
               
           <Separator className="my-6" />
 
-          <h3 className="text-lg font-medium mb-4">All Student IDs</h3>
+          <h3 className="text-lg font-medium mb-4">All Student IDs & Users</h3>
           <Table>
             <TableHeader>
               <TableRow>
