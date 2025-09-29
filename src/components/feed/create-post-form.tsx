@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { checkContentCompliance, createPostAction } from "@/app/dashboard/actions";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
@@ -27,7 +27,7 @@ const complianceInitialState = {
 };
 
 function ComplianceChecker({ content, onComplianceCheck }: { content: string, onComplianceCheck: (result: any) => void }) {
-  const [state, dispatch] = useFormState(checkContentCompliance, complianceInitialState);
+  const [state, dispatch] = useActionState(checkContentCompliance, complianceInitialState);
   
   React.useEffect(() => {
     if (state.complianceResult) {
