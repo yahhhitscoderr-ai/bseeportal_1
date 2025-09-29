@@ -3,14 +3,22 @@ import { AppShell } from "@/components/layout/app-shell"
 import { PostCard } from "@/components/feed/post-card"
 import { Post, User } from "@/lib/types"
 import { CreatePostForm } from "@/components/feed/create-post-form"
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs"
+import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 
 async function getPostsWithAuthors(): Promise<(Post & { author: User | null })[]> {
     const cookieStore = cookies();
-    const supabase = createServerComponentClient({
-        cookies: () => cookieStore,
-    });
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value;
+                },
+            },
+        }
+    );
 
     const { data: posts, error } = await supabase
         .from('posts')
@@ -76,7 +84,7 @@ async function NewsFeed() {
 export default function DashboardPage() {
   return (
     <AppShell>
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-3xl mx-auto">
         <h1 className="text-3xl font-bold font-headline mb-6">News Feed</h1>
         
         <div className="mb-8">
