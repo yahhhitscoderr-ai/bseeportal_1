@@ -4,6 +4,9 @@
 import { smartContentFiltering } from "@/ai/flows/smart-content-filtering";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from "next/headers";
+import { PostType } from "@/lib/types";
 
 const complianceSchema = z.object({
   content: z.string().min(10, { message: "Content must be at least 10 characters." }),
@@ -52,16 +55,47 @@ export async function checkContentCompliance(
   }
 }
 
-// This is now a mock action as we are not persisting posts.
-export async function createPostAction(formData: FormData): Promise<{ success: boolean, error?: string }> {
-    const title = formData.get("title");
-    const content = formData.get("content");
+export async function createPostAction(formData: FormData): Promise<{ success: boolean; error?: string }> {
+    const cookieStore = cookies();
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value;
+                },
+            },
+        }
+    );
 
-    if (!title || !content) {
-        return { success: false, error: "Title and content are required." };
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+        console.error("Authentication error in createPostAction:", authError);
+        return { success: false, error: "User is not authenticated. Please log in to post." };
+    }
+    
+    const title = formData.get("title") as string;
+    const content = formData.get("content") as string;
+    const type = formData.get("type") as PostType;
+
+    if (!title || !content || !type) {
+        return { success: false, error: "Title, content, and type are required." };
     }
 
-    // No database interaction, just return success.
-    // The client will handle adding the post to its local state.
+    const { error: insertError } = await supabase.from('posts').insert({
+        author_id: user.id,
+        title,
+        content,
+        type,
+    });
+    
+    if (insertError) {
+        console.error("Error inserting post:", insertError);
+        return { success: false, error: "Could not save the post to the database." };
+    }
+
+    revalidatePath('/dashboard');
     return { success: true };
 }

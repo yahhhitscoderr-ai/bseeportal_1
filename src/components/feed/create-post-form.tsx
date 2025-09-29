@@ -34,14 +34,8 @@ const getInitials = (name: string) => {
 };
 
 
-function ComplianceChecker({ content, onComplianceCheck }: { content: string, onComplianceCheck: (result: any) => void }) {
-  const [state, dispatch] = useActionState(checkContentCompliance, complianceInitialState);
-  
-  React.useEffect(() => {
-    if (state.complianceResult) {
-      onComplianceCheck(state.complianceResult);
-    }
-  }, [state.complianceResult, onComplianceCheck]);
+function ComplianceChecker({ content }: { content: string }) {
+  const [state, formAction] = useActionState(checkContentCompliance, complianceInitialState);
 
   return (
     <Card className="bg-muted/50 mt-4">
@@ -50,9 +44,10 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
         <CardDescription className="text-sm">Use AI to check if your content complies with campus policies before posting.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Button formAction={dispatch} type="submit" disabled={!content} size="sm">
-          Check Compliance
-        </Button>
+          <input type="hidden" name="content" value={content} />
+          <Button formAction={formAction} type="submit" disabled={!content} size="sm">
+            Check Compliance
+          </Button>
 
         {state.errors?.content && <p className="text-sm text-destructive mt-2">{state.errors.content}</p>}
 
@@ -73,20 +68,25 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
   );
 }
 
-export function CreatePostForm({ onNewPost }: { onNewPost: (post: Omit<Post, 'id'|'createdAt'|'authorId'>) => void }) {
+export function CreatePostForm() {
   const { user } = useAuth();
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const [content, setContent] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [postType, setPostType] = React.useState<PostType>("announcement");
-  const [complianceResult, setComplianceResult] = React.useState(null);
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handlePostSubmit = async (formData: FormData) => {
-    const isComplianceCheck = (formData.get('__action_id__') as string)?.includes('checkContentCompliance');
+    // This function will be called by the form's action.
+    // It should handle both compliance checks and post creation.
+    // We can differentiate them if needed, but for now let's assume the main form action is posting.
+    
+    // Check if the submission was for compliance check
+    const isComplianceCheck = formData.get('__action_id__')?.toString().includes('checkContentCompliance');
     if (isComplianceCheck) {
+      // The useActionState hook for compliance handles this, so we do nothing here.
       return;
     }
 
@@ -99,20 +99,11 @@ export function CreatePostForm({ onNewPost }: { onNewPost: (post: Omit<Post, 'id
           description: "Your new post has been added to the feed.",
       });
       
-      onNewPost({
-        title,
-        content,
-        type: postType
-      });
-
       // Reset form
-      if (formRef.current) {
-          formRef.current.reset();
-      }
+      formRef.current?.reset();
       setContent("");
       setTitle("");
       setPostType("announcement");
-      setComplianceResult(null);
       setIsOpen(false);
     } else {
        toast({
@@ -125,6 +116,10 @@ export function CreatePostForm({ onNewPost }: { onNewPost: (post: Omit<Post, 'id
   };
 
   if (!user) return null;
+
+  // We wrap the main post submission logic in useActionState to handle server-side feedback.
+  // However, since we also have a separate action for compliance, we need a slightly different setup.
+  // The primary form action will be `handlePostSubmit`. The compliance check will use `formAction` on its button.
 
   return (
     <Collapsible
@@ -184,7 +179,7 @@ export function CreatePostForm({ onNewPost }: { onNewPost: (post: Omit<Post, 'id
                         </Select>
                         </div>
                     
-                    <ComplianceChecker content={content} onComplianceCheck={setComplianceResult} />
+                    <ComplianceChecker content={content} />
 
                     </div>
                     <CardFooter className="flex justify-end p-0">
