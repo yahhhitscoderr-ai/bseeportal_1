@@ -134,7 +134,6 @@ export function CreatePostForm() {
         
             <CollapsibleContent>
                 <form ref={formRef} action={handlePostSubmit} className="space-y-6 mt-4">
-                    <input type="hidden" name="authorId" value={user.id} />
                     <div className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="title">Title</Label>

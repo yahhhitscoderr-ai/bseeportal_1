@@ -57,8 +57,16 @@ export async function checkContentCompliance(
 export async function createPostAction(formData: FormData) {
     const supabase = createServerActionClient({ cookies });
 
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        console.error("User is not authenticated, cannot create post.");
+        // In a real app, you'd return an error state to the form.
+        return;
+    }
+
     const postData = {
-        author_id: formData.get("authorId"),
+        author_id: user.id, // Use the authenticated user's ID
         type: formData.get("type"),
         title: formData.get("title"),
         content: formData.get("content"),
@@ -68,7 +76,7 @@ export async function createPostAction(formData: FormData) {
 
     if (error) {
         console.error("Error creating post:", error);
-        // You might want to return an error state here
+        // You might want to return an error state here to inform the user
         return;
     }
     
