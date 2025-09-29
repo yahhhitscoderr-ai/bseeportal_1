@@ -11,7 +11,9 @@ export default function ProfilePage() {
 
     return (
         <AppShell>
+          <div className="max-w-4xl mx-auto">
             <ProfileLayout user={user} />
+          </div>
         </AppShell>
     )
 }
