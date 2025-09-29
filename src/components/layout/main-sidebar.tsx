@@ -1,3 +1,4 @@
+
 "use client"
 
 import Link from "next/link"
@@ -38,7 +39,7 @@ export function MainSidebar() {
     { href: "/profile", label: "Profile", icon: <User className="h-5 w-5" /> },
   ]
   
-  if (user?.role === 'admin') {
+  if (user?.role === 'admin' || user?.role === 'mayor') {
     navItems.push({ href: "/admin", label: "Admin", icon: <Shield className="h-5 w-5" /> })
   }
 
