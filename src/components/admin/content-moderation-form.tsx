@@ -1,5 +1,7 @@
+
 "use client";
 
+import React from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { checkContentCompliance, createPostAction } from "@/app/admin/content/actions";
 import { Button } from "../ui/button";
