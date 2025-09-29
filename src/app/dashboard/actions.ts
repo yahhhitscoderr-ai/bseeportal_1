@@ -2,7 +2,9 @@
 "use server";
 
 import { smartContentFiltering } from "@/ai/flows/smart-content-filtering";
+import { createServerActionClient } from "@supabase/auth-helpers-nextjs";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { z } from "zod";
 
 const complianceSchema = z.object({
@@ -53,13 +55,23 @@ export async function checkContentCompliance(
 }
 
 export async function createPostAction(formData: FormData) {
-    // In a real app, this would save the post to the database.
-    // For now, we'll just log it.
-    console.log("Creating post with the following data:");
-    console.log("Type:", formData.get("type"));
-    console.log("Title:", formData.get("title"));
-    console.log("Content:", formData.get("content"));
+    const supabase = createServerActionClient({ cookies });
 
-    // Revalidate the dashboard path to show the new post if it were saved to a DB
+    const postData = {
+        author_id: formData.get("authorId"),
+        type: formData.get("type"),
+        title: formData.get("title"),
+        content: formData.get("content"),
+    };
+
+    const { error } = await supabase.from('posts').insert(postData);
+
+    if (error) {
+        console.error("Error creating post:", error);
+        // You might want to return an error state here
+        return;
+    }
+    
+    // Revalidate the dashboard path to show the new post
     revalidatePath('/dashboard');
 }

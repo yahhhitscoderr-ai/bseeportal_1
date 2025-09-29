@@ -2,15 +2,55 @@
 import { AppShell } from "@/components/layout/app-shell"
 import { PostCard } from "@/components/feed/post-card"
 import { Post, User } from "@/lib/types"
-import { posts as mockPosts, users as mockUsers } from "@/lib/data"
 import { CreatePostForm } from "@/components/feed/create-post-form"
 import { Suspense } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
+import { createServerComponentClient } from "@supabase/auth-helpers-nextjs"
+import { cookies } from "next/headers"
 
-async function getPostsAndUsers() {
-    // This is a mock implementation.
-    // In a real app, you would fetch this from your database.
-    return { posts: mockPosts, users: mockUsers };
+type PostWithAuthor = Post & { author: Pick<User, 'name' | 'avatarUrl'> };
+
+async function getPostsWithAuthors(): Promise<PostWithAuthor[]> {
+    const supabase = createServerComponentClient({ cookies });
+    
+    const { data, error } = await supabase
+        .from('posts')
+        .select(`
+            id,
+            author_id,
+            type,
+            title,
+            content,
+            created_at,
+            due_date,
+            event_date,
+            author:profiles (
+                name,
+                avatar_url
+            )
+        `)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error("Error fetching posts:", error);
+        return [];
+    }
+
+    // Transform the data to match the PostWithAuthor type structure
+    return data.map((post: any) => ({
+        id: post.id,
+        authorId: post.author_id,
+        type: post.type,
+        title: post.title,
+        content: post.content,
+        createdAt: post.created_at,
+        dueDate: post.due_date,
+        eventDate: post.event_date,
+        author: {
+            name: post.author.name,
+            avatarUrl: post.author.avatar_url
+        }
+    }));
 }
 
 function PostSkeleton() {
@@ -24,12 +64,11 @@ function PostSkeleton() {
 }
 
 async function NewsFeed() {
-    const { posts, users } = await getPostsAndUsers();
-    const userMap = new Map(users.map((user) => [user.id, user]))
+    const posts = await getPostsWithAuthors();
 
     if (posts.length === 0) {
         return (
-            <div className="text-center py-12">
+            <div className="text-center py-12 border-2 border-dashed rounded-lg">
                 <h3 className="text-xl font-medium">No posts yet</h3>
                 <p className="text-muted-foreground">Be the first to share something with the community!</p>
             </div>
@@ -38,8 +77,7 @@ async function NewsFeed() {
 
     return (
         <div className="space-y-6">
-            {posts.map((post: any) => {
-                const author = userMap.get(post.authorId)
+            {posts.map((post) => {
                 const postForCard: Post = {
                     id: post.id,
                     authorId: post.authorId,
@@ -50,7 +88,18 @@ async function NewsFeed() {
                     dueDate: post.dueDate,
                     eventDate: post.eventDate,
                 }
-                return <PostCard key={post.id} post={postForCard} author={author} />
+                // The author data is now nested directly in the post object
+                const authorForCard: User = {
+                    id: post.authorId,
+                    name: post.author.name,
+                    avatarUrl: post.author.avatarUrl,
+                    // Fill in other required fields for User type if necessary, or adjust type
+                    email: '',
+                    role: 'student',
+                    bio: '',
+                    settings: { enableAiFilter: false }
+                }
+                return <PostCard key={post.id} post={postForCard} author={authorForCard} />
             })}
         </div>
     )
