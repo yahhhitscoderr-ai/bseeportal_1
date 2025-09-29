@@ -10,7 +10,7 @@ import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import { CheckCircle, Info, Plus, XCircle } from "lucide-react";
+import { CheckCircle, Plus, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Collapsible,
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/collapsible"
 import { useAuth } from "@/lib/auth-context";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Post, PostType } from "@/lib/types";
 
 const complianceInitialState = {
   errors: {},
@@ -49,7 +50,6 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
         <CardDescription className="text-sm">Use AI to check if your content complies with campus policies before posting.</CardDescription>
       </CardHeader>
       <CardContent>
-        {/* The button now uses formAction to trigger the check without a nested form */}
         <Button formAction={dispatch} type="submit" disabled={!content} size="sm">
           Check Compliance
         </Button>
@@ -73,12 +73,13 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
   );
 }
 
-export function CreatePostForm() {
+export function CreatePostForm({ onNewPost }: { onNewPost: (post: Omit<Post, 'id'|'createdAt'|'authorId'>) => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const [content, setContent] = React.useState("");
   const [title, setTitle] = React.useState("");
+  const [postType, setPostType] = React.useState<PostType>("announcement");
   const [complianceResult, setComplianceResult] = React.useState(null);
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -97,12 +98,20 @@ export function CreatePostForm() {
           title: "Post Created",
           description: "Your new post has been added to the feed.",
       });
+      
+      onNewPost({
+        title,
+        content,
+        type: postType
+      });
+
       // Reset form
       if (formRef.current) {
           formRef.current.reset();
       }
       setContent("");
       setTitle("");
+      setPostType("announcement");
       setComplianceResult(null);
       setIsOpen(false);
     } else {
@@ -162,7 +171,7 @@ export function CreatePostForm() {
                     </div>
                         <div className="space-y-2">
                         <Label htmlFor="type">Post Type</Label>
-                        <Select name="type" defaultValue="announcement">
+                        <Select name="type" defaultValue={postType} onValueChange={(value) => setPostType(value as PostType)}>
                             <SelectTrigger id="type">
                             <SelectValue placeholder="Select a type" />
                             </SelectTrigger>

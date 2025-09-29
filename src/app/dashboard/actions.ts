@@ -2,9 +2,7 @@
 "use server";
 
 import { smartContentFiltering } from "@/ai/flows/smart-content-filtering";
-import { createServerClient } from "@supabase/ssr";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { z } from "zod";
 
 const complianceSchema = z.object({
@@ -54,40 +52,16 @@ export async function checkContentCompliance(
   }
 }
 
+// This is now a mock action as we are not persisting posts.
 export async function createPostAction(formData: FormData): Promise<{ success: boolean, error?: string }> {
-    const cookieStore = cookies();
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                get(name: string) {
-                    return cookieStore.get(name)?.value;
-                },
-            },
-        }
-    );
+    const title = formData.get("title");
+    const content = formData.get("content");
 
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-        return { success: false, error: "User is not authenticated. Please log in to post." };
+    if (!title || !content) {
+        return { success: false, error: "Title and content are required." };
     }
 
-    const postData = {
-        author_id: user.id,
-        type: formData.get("type"),
-        title: formData.get("title"),
-        content: formData.get("content"),
-    };
-
-    const { error } = await supabase.from('posts').insert(postData);
-
-    if (error) {
-        console.error("Error creating post:", error);
-        return { success: false, error: `Failed to create post: ${error.message}` };
-    }
-    
-    revalidatePath('/dashboard');
+    // No database interaction, just return success.
+    // The client will handle adding the post to its local state.
     return { success: true };
 }
