@@ -1,9 +1,8 @@
 
 "use client";
 
-import React from "react";
-import { useFormState, useFormStatus } from "react-dom";
-import { checkContentCompliance, createPostAction } from "@/app/dashboard/actions";
+import React, { useActionState, useState, useTransition } from 'react';
+import { checkContentCompliance, createPostAction } from "@/app/admin/content/actions";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
@@ -22,9 +21,8 @@ const complianceInitialState = {
 };
 
 function ComplianceChecker({ content }: { content: string }) {
-  const [state, dispatch] = useFormState(checkContentCompliance, complianceInitialState);
-  const { pending } = useFormStatus();
-
+  const [state, dispatch] = useActionState(checkContentCompliance, complianceInitialState);
+  
   return (
     <Card className="bg-muted/50">
       <CardHeader>
@@ -32,12 +30,9 @@ function ComplianceChecker({ content }: { content: string }) {
         <CardDescription>Use generative AI to check if your content complies with campus policies.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={dispatch}>
-          <input type="hidden" name="content" value={content} />
-          <Button type="submit" disabled={pending || !content}>
-            {pending ? "Checking..." : "Check Compliance"}
-          </Button>
-        </form>
+        <Button formAction={dispatch} type="submit" disabled={!content}>
+            Check Compliance
+        </Button>
 
         {state.errors?.content && <p className="text-sm text-destructive mt-2">{state.errors.content}</p>}
 
@@ -62,16 +57,29 @@ export function ContentModerationForm() {
   const { toast } = useToast();
   const router = useRouter();
   const [content, setContent] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handlePostSubmit = async (formData: FormData) => {
-    // This action now lives in the dashboard actions file.
-    // The createPostAction will handle the logic.
-    await createPostAction(formData);
-    toast({
-        title: "Post Created",
-        description: "Your new post is now live on the news feed.",
-    });
-    router.push('/dashboard');
+    const isComplianceCheck = (formData.get('__action_id__') as string)?.includes('checkContentCompliance');
+    if (isComplianceCheck) return;
+
+    setIsSubmitting(true);
+    const result = await createPostAction(formData);
+
+    if (result.success) {
+        toast({
+            title: "Post Created",
+            description: "Your new post is now live on the news feed.",
+        });
+        router.push('/dashboard');
+    } else {
+        toast({
+            title: "Error Creating Post",
+            description: result.error || "An unknown error occurred.",
+            variant: "destructive"
+        });
+    }
+    setIsSubmitting(false);
   };
 
   return (
@@ -113,15 +121,18 @@ export function ContentModerationForm() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
             />
+            <input type="hidden" name="content" value={content} />
           </div>
         </CardContent>
         <CardFooter className="flex justify-end">
-          <Button type="submit">Publish Post</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Publishing...' : 'Publish Post'}
+          </Button>
         </CardFooter>
       </Card>
-
-      {/* AI Filter is now enabled for all users by default */}
+      
       <ComplianceChecker content={content} />
     </form>
   );
 }
+

@@ -1,7 +1,11 @@
+
 "use server";
 
 import { smartContentFiltering } from "@/ai/flows/smart-content-filtering";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createServerActionClient } from "@supabase/auth-helpers-nextjs";
+import { cookies } from "next/headers";
 
 const complianceSchema = z.object({
   content: z.string().min(10, { message: "Content must be at least 10 characters." }),
@@ -50,14 +54,32 @@ export async function checkContentCompliance(
   }
 }
 
-export async function createPostAction(formData: FormData) {
-    // In a real app, this would save the post to the database.
-    console.log("Creating post with the following data:");
-    console.log("Type:", formData.get("type"));
-    console.log("Title:", formData.get("title"));
-    console.log("Content:", formData.get("content"));
+export async function createPostAction(formData: FormData): Promise<{ success: boolean, error?: string }> {
+    const supabase = createServerActionClient({ cookies });
 
-    // Revalidate path to update the news feed
-    // revalidatePath('/dashboard');
-    // redirect('/dashboard');
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { success: false, error: "User is not authenticated. Please log in to post." };
+    }
+     if (user.role !== 'admin') {
+        return { success: false, error: "You do not have permission to create posts." };
+    }
+
+    const postData = {
+        author_id: user.id,
+        type: formData.get("type"),
+        title: formData.get("title"),
+        content: formData.get("content"),
+    };
+
+    const { error } = await supabase.from('posts').insert(postData);
+
+    if (error) {
+        console.error("Error creating post:", error);
+        return { success: false, error: `Failed to create post: ${error.message}` };
+    }
+    
+    revalidatePath('/dashboard');
+    return { success: true };
 }

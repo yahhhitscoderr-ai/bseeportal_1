@@ -54,19 +54,17 @@ export async function checkContentCompliance(
   }
 }
 
-export async function createPostAction(formData: FormData) {
+export async function createPostAction(formData: FormData): Promise<{ success: boolean, error?: string }> {
     const supabase = createServerActionClient({ cookies });
 
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-        console.error("User is not authenticated, cannot create post.");
-        // In a real app, you'd return an error state to the form.
-        return;
+        return { success: false, error: "User is not authenticated. Please log in to post." };
     }
 
     const postData = {
-        author_id: user.id, // Use the authenticated user's ID
+        author_id: user.id,
         type: formData.get("type"),
         title: formData.get("title"),
         content: formData.get("content"),
@@ -76,10 +74,9 @@ export async function createPostAction(formData: FormData) {
 
     if (error) {
         console.error("Error creating post:", error);
-        // You might want to return an error state here to inform the user
-        return;
+        return { success: false, error: `Failed to create post: ${error.message}` };
     }
     
-    // Revalidate the dashboard path to show the new post
     revalidatePath('/dashboard');
+    return { success: true };
 }

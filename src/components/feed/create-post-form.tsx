@@ -81,31 +81,38 @@ export function CreatePostForm() {
   const [title, setTitle] = React.useState("");
   const [complianceResult, setComplianceResult] = React.useState(null);
   const [isOpen, setIsOpen] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handlePostSubmit = async (formData: FormData) => {
-    // This is a special check to see if the compliance button was clicked.
-    // The `formAction` on the button will cause the form to submit, so we intercept it here.
-    // A more robust solution might involve a different state management approach,
-    // but this works for this specific nested action case.
     const isComplianceCheck = (formData.get('__action_id__') as string)?.includes('checkContentCompliance');
     if (isComplianceCheck) {
-      // The `useActionState` hook for compliance will handle it, so we do nothing here.
       return;
     }
 
-    await createPostAction(formData);
-    toast({
-        title: "Post Created",
-        description: "Your new post has been added to the feed.",
-    });
-    // Reset form
-    if (formRef.current) {
-        formRef.current.reset();
+    setIsSubmitting(true);
+    const result = await createPostAction(formData);
+    
+    if (result.success) {
+      toast({
+          title: "Post Created",
+          description: "Your new post has been added to the feed.",
+      });
+      // Reset form
+      if (formRef.current) {
+          formRef.current.reset();
+      }
+      setContent("");
+      setTitle("");
+      setComplianceResult(null);
+      setIsOpen(false);
+    } else {
+       toast({
+          title: "Error Creating Post",
+          description: result.error || "An unknown error occurred.",
+          variant: "destructive"
+      });
     }
-    setContent("");
-    setTitle("");
-    setComplianceResult(null);
-    setIsOpen(false);
+    setIsSubmitting(false);
   };
 
   if (!user) return null;
@@ -172,7 +179,9 @@ export function CreatePostForm() {
 
                     </div>
                     <CardFooter className="flex justify-end p-0">
-                        <Button type="submit" disabled={!title || !content}>Publish Post</Button>
+                        <Button type="submit" disabled={!title || !content || isSubmitting}>
+                            {isSubmitting ? "Publishing..." : "Publish Post"}
+                        </Button>
                     </CardFooter>
                 </form>
             </CollapsibleContent>
