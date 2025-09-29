@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useEffect, useState, useTransition } from 'react';
@@ -97,7 +98,7 @@ export default function UserManagementPage() {
                 <TableHead>Status</TableHead>
                 <TableHead>Assigned Role</TableHead>
                 <TableHead>Registered User</TableHead>
-                <TableHead>Change Role</TableHead>
+                <TableHead>User Role</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -150,23 +151,8 @@ export default function UserManagementPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                       {item.user && item.isRegistered ? (
-                          <Select
-                            value={item.user.role}
-                            onValueChange={(value: Role) => handleRoleChange(item.user!.id!, value)}
-                            disabled={isPending || item.user.id === adminUser?.id}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {allRoles.map(role => (
-                                <SelectItem key={role} value={role} className="capitalize" disabled={role === 'admin'}>
-                                  {role}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                       {item.user?.role ? (
+                          <RoleBadge role={item.user.role} />
                        ) : null}
                     </TableCell>
                   </TableRow>
