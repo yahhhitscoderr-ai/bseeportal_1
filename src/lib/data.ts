@@ -6,11 +6,11 @@ const { placeholderImages } = placeholderData;
 const findImage = (id: string) => placeholderImages.find(img => img.id === id)?.imageUrl || '';
 
 export const studentIds: StudentId[] = [
-    { studentId: 'ADMIN-001', pin: '001-ABC', isRegistered: true },
-    { studentId: '2024-0001', pin: '1234', isRegistered: true },
-    { studentId: '2024-0002', pin: '5678', isRegistered: true },
-    { studentId: '2024-0003', pin: '9012', isRegistered: false },
-    { studentId: '2024-0004', pin: '3456', isRegistered: false },
+    { studentId: 'ADMIN-001', pin: '001-ABC', isRegistered: true, role: 'admin' },
+    { studentId: '2024-0001', pin: '1234', isRegistered: true, role: 'mayor' },
+    { studentId: '2024-0002', pin: '5678', isRegistered: true, role: 'vice mayor' },
+    { studentId: '2024-0003', pin: '9012', isRegistered: false, role: 'student' },
+    { studentId: '2024-0004', pin: '3456', isRegistered: false, role: 'student' },
 ];
 
 export const users: User[] = [
@@ -64,42 +64,7 @@ export const users: User[] = [
     },
 ];
 
-export const posts: Post[] = [
-  {
-    id: '1',
-    authorId: '1',
-    type: 'announcement',
-    title: 'Mid-term Town Hall Meeting',
-    content: 'Join us for a town hall meeting to discuss the progress on our semester goals and to hear your feedback. Your voice matters!',
-    createdAt: '2024-07-28T10:00:00Z'
-  },
-  {
-    id: '2',
-    authorId: '3',
-    type: 'event',
-    title: 'Annual Sports Fest',
-    content: 'Get ready for the most exciting event of the year! The Annual Sports Fest is back with more games and bigger prizes. Sign up your team now!',
-    createdAt: '2024-07-27T14:30:00Z',
-    eventDate: '2024-08-15T09:00:00Z'
-  },
-  {
-    id: '3',
-    authorId: '4',
-    type: 'assignment',
-    title: 'Calculus III: Problem Set 5',
-    content: 'Problem Set 5 is now available. Please submit your solutions on or before the deadline. Late submissions will not be accepted.',
-    createdAt: '2024-07-26T18:00:00Z',
-    dueDate: '2024-08-05T23:59:00Z'
-  },
-   {
-    id: '4',
-    authorId: '5',
-    type: 'reminder',
-    title: 'Campus Maintenance Schedule',
-    content: 'Please be advised of the upcoming campus maintenance on August 1st. Some areas may have limited access. We apologize for any inconvenience.',
-    createdAt: '2024-07-29T11:00:00Z'
-  }
-];
+export const posts: Post[] = [];
 
 export const attendanceRecords: Record<string, Attendance[]> = {
     '1': [
