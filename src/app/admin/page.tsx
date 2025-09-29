@@ -1,6 +1,7 @@
+
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, FilePlus, ArrowRight } from "lucide-react";
+import { Users, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 const adminLinks = [
@@ -9,12 +10,6 @@ const adminLinks = [
         title: "User Management",
         description: "Approve students, assign roles, and manage users.",
         icon: <Users className="h-8 w-8 text-primary" />
-    },
-    {
-        href: "/admin/content",
-        title: "Post Content",
-        description: "Create announcements, events, and other posts for the news feed.",
-        icon: <FilePlus className="h-8 w-8 text-primary" />
     }
 ];
 

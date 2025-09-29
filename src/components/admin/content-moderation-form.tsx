@@ -3,17 +3,15 @@
 
 import React from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { checkContentCompliance, createPostAction } from "@/app/admin/content/actions";
+import { checkContentCompliance, createPostAction } from "@/app/dashboard/actions";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
-import { useAuth } from "@/lib/auth-context";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import { Badge } from "../ui/badge";
-import { CheckCircle, Info, ThumbsDown, ThumbsUp, XCircle } from "lucide-react";
+import { CheckCircle, Info, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 
@@ -61,12 +59,13 @@ function ComplianceChecker({ content }: { content: string }) {
 }
 
 export function ContentModerationForm() {
-  const { user } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [content, setContent] = React.useState("");
 
   const handlePostSubmit = async (formData: FormData) => {
+    // This action now lives in the dashboard actions file.
+    // The createPostAction will handle the logic.
     await createPostAction(formData);
     toast({
         title: "Post Created",
@@ -121,17 +120,8 @@ export function ContentModerationForm() {
         </CardFooter>
       </Card>
 
-      {user?.settings.enableAiFilter ? (
-        <ComplianceChecker content={content} />
-      ) : (
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertTitle>Smart Content Filter Disabled</AlertTitle>
-          <AlertDescription>
-            To enable AI-powered content checking, please turn it on in the <a href="/settings" className="underline font-semibold">Settings</a> page.
-          </AlertDescription>
-        </Alert>
-      )}
+      {/* AI Filter is now enabled for all users by default */}
+      <ComplianceChecker content={content} />
     </form>
   );
 }
