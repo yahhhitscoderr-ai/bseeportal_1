@@ -59,7 +59,7 @@ async function NewsFeed() {
 export default async function DashboardPage() {
   return (
     <AppShell>
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-2xl mx-auto">
         <h1 className="text-3xl font-bold font-headline mb-6">News Feed</h1>
         
         <div className="mb-8">

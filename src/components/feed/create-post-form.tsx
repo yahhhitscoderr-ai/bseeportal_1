@@ -10,20 +10,28 @@ import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import { CheckCircle, Info, XCircle } from "lucide-react";
+import { CheckCircle, Info, Plus, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { ChevronsUpDown } from "lucide-react"
+import { useAuth } from "@/lib/auth-context";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 const complianceInitialState = {
   errors: {},
   complianceResult: null,
   message: null,
 };
+
+const getInitials = (name: string) => {
+    if (!name) return 'U';
+    const names = name.split(' ');
+    return names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.substring(0, 2);
+};
+
 
 function ComplianceChecker({ content, onComplianceCheck }: { content: string, onComplianceCheck: (result: any) => void }) {
   const [state, dispatch] = useActionState(checkContentCompliance, complianceInitialState);
@@ -66,6 +74,7 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
 }
 
 export function CreatePostForm() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const [content, setContent] = React.useState("");
@@ -99,71 +108,75 @@ export function CreatePostForm() {
     setIsOpen(false);
   };
 
+  if (!user) return null;
+
   return (
     <Collapsible
       open={isOpen}
       onOpenChange={setIsOpen}
       className="w-full space-y-2"
     >
-      <CollapsibleTrigger asChild>
-        <div className="flex items-center justify-between space-x-4 px-4">
-            <h4 className="text-sm font-semibold">
-                {isOpen ? "Creating a new post..." : "What's on your mind?"}
-            </h4>
-            <Button variant="ghost" size="sm" className="w-9 p-0">
-                <ChevronsUpDown className="h-4 w-4" />
-                <span className="sr-only">Toggle</span>
-            </Button>
-        </div>
-      </CollapsibleTrigger>
-      
-      <CollapsibleContent>
-        {/* The main form now wraps everything, including the compliance checker */}
-        <form ref={formRef} action={handlePostSubmit} className="space-y-6">
-          <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
-                <Input id="title" name="title" placeholder="e.g., Mid-term Exam Schedule" required value={title} onChange={(e) => setTitle(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="content">Content</Label>
-                <Textarea
-                  id="content"
-                  name="content"
-                  placeholder="Share something with the community..."
-                  rows={4}
-                  required
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                />
-                 {/* This hidden input is necessary for the formAction to receive the content */}
-                <input type="hidden" name="content" value={content} />
-              </div>
-                <div className="space-y-2">
-                  <Label htmlFor="type">Post Type</Label>
-                  <Select name="type" defaultValue="announcement">
-                    <SelectTrigger id="type">
-                      <SelectValue placeholder="Select a type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="announcement">Announcement</SelectItem>
-                      <SelectItem value="event">Event</SelectItem>
-                      <SelectItem value="assignment">Assignment</SelectItem>
-                      <SelectItem value="reminder">Reminder</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              
-              <ComplianceChecker content={content} onComplianceCheck={setComplianceResult} />
+        <Card className="p-4">
+            <div className="flex items-center gap-4">
+                <Avatar>
+                    <AvatarImage src={user.avatarUrl} alt={user.name} />
+                    <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                </Avatar>
+                <CollapsibleTrigger asChild>
+                    <div className="flex-1 cursor-pointer">
+                        <div className="flex items-center justify-between rounded-full bg-muted px-4 py-2 text-muted-foreground hover:bg-secondary/80 transition-colors">
+                            <span>What's on your mind?</span>
+                            <Plus className="h-5 w-5 text-primary"/>
+                        </div>
+                    </div>
+                </CollapsibleTrigger>
+            </div>
+        
+            <CollapsibleContent>
+                <form ref={formRef} action={handlePostSubmit} className="space-y-6 mt-4">
+                    <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="title">Title</Label>
+                        <Input id="title" name="title" placeholder="e.g., Mid-term Exam Schedule" required value={title} onChange={(e) => setTitle(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="content">Content</Label>
+                        <Textarea
+                        id="content"
+                        name="content"
+                        placeholder="Share something with the community..."
+                        rows={4}
+                        required
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        />
+                        {/* This hidden input is necessary for the formAction to receive the content */}
+                        <input type="hidden" name="content" value={content} />
+                    </div>
+                        <div className="space-y-2">
+                        <Label htmlFor="type">Post Type</Label>
+                        <Select name="type" defaultValue="announcement">
+                            <SelectTrigger id="type">
+                            <SelectValue placeholder="Select a type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                            <SelectItem value="announcement">Announcement</SelectItem>
+                            <SelectItem value="event">Event</SelectItem>
+                            <SelectItem value="assignment">Assignment</SelectItem>
+                            <SelectItem value="reminder">Reminder</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        </div>
+                    
+                    <ComplianceChecker content={content} onComplianceCheck={setComplianceResult} />
 
-            </CardContent>
-            <CardFooter className="flex justify-end">
-              <Button type="submit" disabled={!title || !content}>Publish Post</Button>
-            </CardFooter>
-          </Card>
-        </form>
-      </CollapsibleContent>
+                    </div>
+                    <CardFooter className="flex justify-end p-0">
+                        <Button type="submit" disabled={!title || !content}>Publish Post</Button>
+                    </CardFooter>
+                </form>
+            </CollapsibleContent>
+        </Card>
     </Collapsible>
   );
 }
