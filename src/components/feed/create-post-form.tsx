@@ -1,8 +1,7 @@
 
 "use client";
 
-import React from "react";
-import { useActionState } from "react";
+import React, { useActionState } from "react";
 import { checkContentCompliance, createPostAction } from "@/app/dashboard/actions";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
@@ -42,12 +41,10 @@ function ComplianceChecker({ content, onComplianceCheck }: { content: string, on
         <CardDescription className="text-sm">Use AI to check if your content complies with campus policies before posting.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={dispatch} className="flex flex-col items-start">
-          <input type="hidden" name="content" value={content} />
-          <Button type="submit" disabled={!content} size="sm">
-            Check Compliance
-          </Button>
-        </form>
+        {/* The button now uses formAction to trigger the check without a nested form */}
+        <Button formAction={dispatch} type="submit" disabled={!content} size="sm">
+          Check Compliance
+        </Button>
 
         {state.errors?.content && <p className="text-sm text-destructive mt-2">{state.errors.content}</p>}
 
@@ -77,13 +74,25 @@ export function CreatePostForm() {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const handlePostSubmit = async (formData: FormData) => {
+    // This is a special check to see if the compliance button was clicked.
+    // The `formAction` on the button will cause the form to submit, so we intercept it here.
+    // A more robust solution might involve a different state management approach,
+    // but this works for this specific nested action case.
+    const isComplianceCheck = (formData.get('__action_id__') as string)?.includes('checkContentCompliance');
+    if (isComplianceCheck) {
+      // The `useActionState` hook for compliance will handle it, so we do nothing here.
+      return;
+    }
+
     await createPostAction(formData);
     toast({
         title: "Post Created",
         description: "Your new post has been added to the feed.",
     });
     // Reset form
-    formRef.current?.reset();
+    if (formRef.current) {
+        formRef.current.reset();
+    }
     setContent("");
     setTitle("");
     setComplianceResult(null);
@@ -109,6 +118,7 @@ export function CreatePostForm() {
       </CollapsibleTrigger>
       
       <CollapsibleContent>
+        {/* The main form now wraps everything, including the compliance checker */}
         <form ref={formRef} action={handlePostSubmit} className="space-y-6">
           <Card>
             <CardContent className="pt-6 space-y-4">
@@ -127,6 +137,8 @@ export function CreatePostForm() {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                 />
+                 {/* This hidden input is necessary for the formAction to receive the content */}
+                <input type="hidden" name="content" value={content} />
               </div>
                 <div className="space-y-2">
                   <Label htmlFor="type">Post Type</Label>
