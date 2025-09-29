@@ -8,13 +8,12 @@ import { allRoles } from "@/lib/data";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Role, User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { RoleBadge } from '@/components/shared/role-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { getCombinedUserAndStudentIdData, updateUserRoleAction } from './actions';
+import { getCombinedUserAndStudentIdData } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -40,7 +39,6 @@ export default function UserManagementPage() {
   const [combinedData, setCombinedData] = useState<CombinedData[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const { toast } = useToast();
-  const [isPending, startTransition] = useTransition();
 
   const fetchInitialData = async () => {
     setLoadingData(true);
@@ -56,18 +54,6 @@ export default function UserManagementPage() {
   useEffect(() => {
     fetchInitialData();
   }, []);
-
-  const handleRoleChange = async (userId: string, newRole: Role) => {
-      startTransition(async () => {
-        const result = await updateUserRoleAction(userId, newRole);
-        if (result.success) {
-            toast({ title: "Role Updated", description: `User role has been changed to ${newRole}.` });
-            fetchInitialData(); // Refetch data to show the change
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
-    });
-  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -93,7 +79,7 @@ export default function UserManagementPage() {
             <Info className="h-4 w-4" />
             <AlertTitle>How Registration Works</AlertTitle>
             <AlertDescription>
-              To add new users, you must first create available Student IDs by running a SQL script in your Supabase dashboard. Once IDs are created, a student can go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using an available ID/PIN. They will then appear as 'Registered' in the table below.
+              First, create an available Student ID, PIN and Role. Then, a student must go to the <Link href="/register" className="font-semibold underline">Register Page</Link> and sign up using the ID/PIN you provided. Once they register, they will appear as 'Registered' in the table below with their details.
             </AlertDescription>
           </Alert>
               
@@ -126,7 +112,7 @@ export default function UserManagementPage() {
               ) : combinedData.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center">
-                    No Student IDs found. Use a SQL script to add them.
+                    No Student IDs found. Please add them manually in Supabase.
                   </TableCell>
                 </TableRow>
               ) : (
