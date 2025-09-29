@@ -13,7 +13,7 @@ export async function updateAvatarAction({ userId, avatarUrl }: { userId: string
         {
             cookies: {
                 get(name: string) {
-                    return cookieStore.get(name)?.value
+                    return cookieStore.get(name)?.value;
                 },
             },
         }

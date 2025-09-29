@@ -67,7 +67,7 @@ export async function getCombinedUserAndStudentIdData(): Promise<{ data?: any[],
         {
             cookies: {
                 get(name: string) {
-                    return cookieStore.get(name)?.value
+                    return cookieStore.get(name)?.value;
                 },
             },
         }

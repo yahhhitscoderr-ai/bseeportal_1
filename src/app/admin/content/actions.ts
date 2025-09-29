@@ -62,7 +62,7 @@ export async function createPostAction(formData: FormData): Promise<{ success: b
         {
             cookies: {
                 get(name: string) {
-                    return cookieStore.get(name)?.value
+                    return cookieStore.get(name)?.value;
                 },
             },
         }
@@ -73,7 +73,7 @@ export async function createPostAction(formData: FormData): Promise<{ success: b
     if (!user) {
         return { success: false, error: "User is not authenticated. Please log in to post." };
     }
-     if (user.role !== 'admin') {
+     if (user.role !== 'admin' && user.role !== 'mayor') {
         return { success: false, error: "You do not have permission to create posts." };
     }
 

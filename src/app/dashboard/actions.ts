@@ -62,7 +62,7 @@ export async function createPostAction(formData: FormData): Promise<{ success: b
         {
             cookies: {
                 get(name: string) {
-                    return cookieStore.get(name)?.value
+                    return cookieStore.get(name)?.value;
                 },
             },
         }

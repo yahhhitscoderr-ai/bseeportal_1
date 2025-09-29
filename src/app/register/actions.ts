@@ -1,7 +1,7 @@
 
 "use server"
 
-import { createServerActionClient } from "@supabase/auth-helpers-nextjs";
+import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { Role } from "@/lib/types";
 
@@ -15,7 +15,18 @@ export async function validateStudentId(
     { studentId, pin }: { studentId: string, pin: string }
 ): Promise<ValidationResult> {
     
-    const supabase = createServerActionClient({ cookies });
+    const cookieStore = cookies();
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value;
+                },
+            },
+        }
+    );
 
     const { data: record, error } = await supabase
         .from('student_ids')
