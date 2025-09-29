@@ -17,7 +17,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isAdminRegisterPage = pathname === '/admin/register';
 
   useEffect(() => {
-    if (!loading && !isLoginPage && !isAdminRegisterPage && user && user.role !== 'admin') {
+    if (!loading && !isLoginPage && !isAdminRegisterPage && user && user.role !== 'admin' && user.role !== 'mayor') {
       router.push('/dashboard')
     }
   }, [user, loading, router, isLoginPage, isAdminRegisterPage])
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   // AppShell already handles the main loading/unauthenticated state
-  if (!user || user.role !== 'admin') {
+  if (!user || (user.role !== 'admin' && user.role !== 'mayor')) {
     return (
         <AppShell>
             <div className="flex items-center justify-center h-full">
